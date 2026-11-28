@@ -2,6 +2,7 @@ import {
   AGE_RANGES, AXES_META, DAY_TO_AXIS, GENDERS, OFFLINE_STEPS, QUESTIONS,
   STORES, buildBookingDates, computeBMI, evaluateAxes, hasRedFlags,
 } from "./quiz-data.mjs";
+import { createFunnelTracker } from "./funnel.mjs";
 
 const MEDIA_ROOT = "/demo/reels-quiz/media/";
 const STORAGE_TTL_MS = 48 * 60 * 60 * 1000;
@@ -12,6 +13,8 @@ const axisParam = params.get("axis");
 const axis = Object.hasOwn(AXES_META, axisParam) ? axisParam : DAY_TO_AXIS[day];
 const devMode = params.get("dev") === "1";
 const storageKey = `hd_reels_v3:${day}:${axis}${devMode ? ":dev" : ""}`;
+const trackFunnel = createFunnelTracker({ day, axis, params, devMode });
+trackFunnel("page_view");
 const reportSteps = new Set(["report1", "offline_flow", "booking", "booking_done", "post_whatsapp"]);
 const savedSteps = new Set(["welcome", "q1", ...Object.keys(QUESTIONS), "safety_stop", "review", "checkout", ...reportSteps]);
 const emptyAnswers = { q1: "", q2: [], q3: [], q4: [], q5: [], q6: [], q7: "" };
@@ -129,6 +132,13 @@ function revealVideoCta() {
   if (state.phase === "video") skipVideoBtn.classList.remove("delayed-hide");
 }
 
+function videoReachedEnd() {
+  revealVideoCta();
+  if (state.phase !== "video") return;
+  if (state.step === "welcome") trackFunnel("welcome_video_done");
+  if (state.step === "q1") trackFunnel("q1_video_done");
+}
+
 function clearVideoStatus() {
   clearTimeout(stallTimer);
   videoStatus.hidden = true;
@@ -158,11 +168,11 @@ function armStallTimer() {
 }
 
 videoEl.addEventListener("timeupdate", () => {
-  if (Number.isFinite(videoEl.duration) && videoEl.duration - videoEl.currentTime <= 1.05) revealVideoCta();
+  if (Number.isFinite(videoEl.duration) && videoEl.duration - videoEl.currentTime <= 1.05) videoReachedEnd();
 });
 videoEl.addEventListener("ended", () => {
   clearTimeout(stallTimer);
-  revealVideoCta();
+  videoReachedEnd();
 });
 videoEl.addEventListener("playing", () => {
   clearVideoStatus();
@@ -201,6 +211,7 @@ function playSmoothly(forcePlayNow = false) {
 
 window.manualStartVideo = function(event) {
   event.stopPropagation();
+  if (state.step === "welcome") trackFunnel("welcome_play");
   resetVideoCtaGuard();
   playSmoothly(true);
 };
@@ -285,6 +296,9 @@ function applyPhaseUI() {
   glassPanelEl.classList.toggle("hidden-phase", isVideoPhase);
   videoControlsEl.inert = !isVideoPhase;
   glassPanelEl.inert = isVideoPhase;
+  if (state.step === "q1") trackFunnel("q1_enter");
+  if (!isVideoPhase && state.step === "checkout") trackFunnel("step9_unlock_form");
+  if (state.step === "booking") trackFunnel("step12_booking");
 }
 window.toggleTheme = function() {
   const b = document.body;
@@ -848,6 +862,7 @@ window.renderStage = function() {
   }
 };
 window.onWhatsAppBookingClicked = function() {
+  trackFunnel("step13_wa_click");
   setTimeout(() => goStep("post_whatsapp", "panel"), 250);
 };
 window.selectBookingDate = function(iso) {
@@ -927,6 +942,7 @@ window.submitQuestion = function(qid) {
   if (state.step !== qid || state.paidLocked) return;
   const answer = state.answers[qid];
   if (!answer?.length) return;
+  trackFunnel(`${qid}_submit`);
   if (qid === "q6" && hasRedFlags(state.answers)) {
     state.editingFromReview = false;
     void sendRecordToBackend("triage_aborted_level1");
@@ -996,6 +1012,7 @@ window.processUnlockReport = async function() {
   }
   saveTabState();
   if (await sendRecordToBackend("quiz_unlocked", document.getElementById("unlockBtn"))) {
+    trackFunnel("step10_unlocked");
     state.paidLocked = true;
     goStep("report1", "video");
   }

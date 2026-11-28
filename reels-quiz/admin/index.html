@@ -38,6 +38,66 @@
         </form>
       </section>
       <noscript><p>請啟用 JavaScript，以載入管理員問卷紀錄。</p></noscript>
+      <section id="funnel-analytics-card" class="hd-funnel-card" aria-labelledby="funnel-title" hidden>
+        <div class="hd-funnel-header">
+          <div>
+            <h2 id="funnel-title" class="hd-funnel-title">訪客瀏覽與逐步流失漏斗</h2>
+            <p id="funnel-summary-text" class="hd-funnel-subtitle" role="status">載入匿名漏斗統計中…</p>
+          </div>
+          <div class="hd-funnel-actions">
+            <button type="button" id="funnel-refresh-btn" class="hd-btn hd-btn-secondary">重新整理</button>
+            <a id="funnel-export-csv-btn" class="hd-btn hd-btn-primary" download hidden>下載漏斗 CSV</a>
+          </div>
+        </div>
+        <div class="hd-funnel-filters">
+          <label class="hd-filter-item">
+            <span>日期範圍</span>
+            <select id="funnel-days-select" class="hd-select">
+              <option value="1">過去 24 小時</option>
+              <option value="7" selected>近 7 日</option>
+              <option value="14">近 14 日</option>
+              <option value="30">近 30 日</option>
+              <option value="90">近 90 日</option>
+              <option value="custom">指定香港日期</option>
+            </select>
+          </label>
+          <label class="hd-filter-item">
+            <span>Reels 來源（Day）</span>
+            <select id="funnel-day-select" class="hd-select">
+              <option value="">全部 Day（01–30）</option>
+            </select>
+          </label>
+          <label class="hd-filter-item">
+            <span>底層軸線（Axis）</span>
+            <select id="funnel-axis-select" class="hd-select">
+              <option value="">全部軸線</option>
+              <option value="metabolic">三高糖脂代謝（metabolic）</option>
+              <option value="mito">線粒體能量與肌力（mito）</option>
+              <option value="gut">心腸軸與慢性發炎（gut）</option>
+              <option value="dual">雙軌用藥配合（dual）</option>
+            </select>
+          </label>
+          <div class="hd-funnel-custom-dates" id="funnel-custom-dates" hidden>
+            <label class="hd-filter-item">開始日期 <input id="funnel-from-date" class="hd-select" type="date"></label>
+            <label class="hd-filter-item">結束日期 <input id="funnel-to-date" class="hd-select" type="date"></label>
+          </div>
+        </div>
+        <div id="funnel-stages-list" class="hd-funnel-stages"></div>
+        <details class="hd-funnel-breakdown">
+          <summary class="hd-breakdown-summary">各 Day × Axis 轉化明細（入頁、完成 7 題、解鎖、點擊 WhatsApp）</summary>
+          <div class="hd-table-wrap">
+            <table class="hd-breakdown-table">
+              <thead>
+                <tr>
+                  <th scope="col">Day</th><th scope="col">Axis</th><th scope="col">總入頁</th>
+                  <th scope="col">完成 7 題</th><th scope="col">解鎖報告</th><th scope="col">點擊 WhatsApp</th>
+                </tr>
+              </thead>
+              <tbody id="funnel-day-axis-tbody"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
       <label class="record-search" id="search-wrap" hidden>
         搜尋稱呼或查閱編號
         <input id="record-search" type="search" autocomplete="off">

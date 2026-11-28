@@ -7,6 +7,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { createApplication } from "./app.mjs";
 import { serveApi } from "./bridge.mjs";
 import { submitReels } from "../api/submit.js";
+import { serveReelsTrack } from "../api/track.js";
 import { createReelsStore } from "./reels-store.mjs";
 import { createReelsAdmin, sendReelsAdminResponse } from "./reels-admin.mjs";
 
@@ -79,6 +80,10 @@ createServer(async (req, res) => {
     return serveApi(req, res, app, origin);
   if (path === "/api/submit")
     return serveApi(req, res, { fetch: request => submitReels(request, { store: reelsStore, origin }) }, origin);
+  if (path === "/api/track")
+    return serveReelsTrack(req, res, { store: reelsStore, origin });
+  if (path === "/api/admin/funnel-stats")
+    return sendReelsAdminResponse(req, res, reelsAdmin.funnelStats, origin);
   if (path === "/api/export" || path === "/api/report-pdf")
     return sendReelsAdminResponse(req, res, path === "/api/export" ? reelsAdmin.exportCsv : reelsAdmin.reportPdf, origin);
   try {

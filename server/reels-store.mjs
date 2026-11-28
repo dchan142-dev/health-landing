@@ -26,6 +26,24 @@ const SCHEMA = `
     updated_at timestamptz NOT NULL DEFAULT NOW()
   )`;
 
+const FUNNEL_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS hd_reels_funnel_events (
+    id BIGSERIAL PRIMARY KEY,
+    session_key VARCHAR(64) NOT NULL,
+    event_name VARCHAR(40) NOT NULL,
+    day_code VARCHAR(8) NOT NULL DEFAULT '01',
+    axis_code VARCHAR(16) NOT NULL DEFAULT 'metabolic',
+    entry_id VARCHAR(64) NOT NULL DEFAULT '',
+    src_tag VARCHAR(64) NOT NULL DEFAULT '',
+    device_type VARCHAR(16) NOT NULL DEFAULT 'mobile',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_reels_funnel_session_event UNIQUE (session_key, event_name)
+  )`;
+const FUNNEL_INDEXES = [
+  "CREATE INDEX IF NOT EXISTS idx_reels_funnel_created_at ON hd_reels_funnel_events (created_at DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_reels_funnel_day_axis ON hd_reels_funnel_events (day_code, axis_code, event_name)",
+];
+
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const isUuid = value => typeof value === "string" && UUID.test(value);
 const cleanText = value => typeof value === "string" ? value.trim() : "";
@@ -125,22 +143,29 @@ function normalize(payload, now) {
   };
 }
 
-export function createReelsStore({ pool, encryptionKey, now = () => new Date() }) {
-  const key = Buffer.from(encryptionKey ?? "", "base64");
-  if (!pool || key.length !== 32) throw new Error("Reels storage configuration is incomplete");
+function schemaInitializer(pool, ...statements) {
   let schemaReady;
-
-  function initialize() {
-    schemaReady ??= pool.query(SCHEMA).catch(error => {
+  async function apply() {
+    for (const statement of statements) await pool.query(statement);
+  }
+  return function initialize() {
+    schemaReady ??= apply().catch(error => {
       // Concurrent first requests from separate function instances may reach the catalog together.
-      if (["23505", "42P07"].includes(error.code)) return pool.query(SCHEMA);
+      if (["23505", "42P07"].includes(error.code)) return apply();
       throw error;
     }).catch(error => {
       schemaReady = undefined;
       throw error;
     });
     return schemaReady;
-  }
+  };
+}
+
+export function createReelsStore({ pool, encryptionKey, now = () => new Date() }) {
+  const key = Buffer.from(encryptionKey ?? "", "base64");
+  if (!pool || key.length !== 32) throw new Error("Reels storage configuration is incomplete");
+  const initialize = schemaInitializer(pool, SCHEMA);
+  const initializeFunnel = schemaInitializer(pool, FUNNEL_SCHEMA, ...FUNNEL_INDEXES);
 
   function seal(record) {
     const nonce = randomBytes(12);
@@ -229,7 +254,31 @@ export function createReelsStore({ pool, encryptionKey, now = () => new Date() }
     return rows.map(unseal);
   }
 
-  return { initialize, save, find, list };
+  async function recordFunnelEvent({ session_key, event_name, day_code, axis_code, entry_id, src_tag, device_type }) {
+    await initializeFunnel();
+    await pool.query(`
+      INSERT INTO hd_reels_funnel_events (session_key, event_name, day_code, axis_code, entry_id, src_tag, device_type)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      ON CONFLICT (session_key, event_name) DO NOTHING`,
+    [session_key, event_name, day_code, axis_code, entry_id, src_tag, device_type]);
+  }
+
+  async function summarizeFunnel({ days, from, to, day, axis }) {
+    await initializeFunnel();
+    const { rows } = await pool.query(`
+      SELECT day_code, axis_code, event_name, COUNT(*) AS sessions
+      FROM hd_reels_funnel_events
+      WHERE ($1::int IS NULL OR created_at >= NOW() - ($1::int * INTERVAL '24 hours'))
+        AND ($2::date IS NULL OR created_at >= ($2::date::timestamp AT TIME ZONE 'Asia/Hong_Kong'))
+        AND ($3::date IS NULL OR created_at < (($3::date + 1)::timestamp AT TIME ZONE 'Asia/Hong_Kong'))
+        AND ($4::text IS NULL OR day_code = $4)
+        AND ($5::text IS NULL OR axis_code = $5)
+      GROUP BY day_code, axis_code, event_name
+      ORDER BY day_code, axis_code`, [days, from, to, day, axis]);
+    return rows;
+  }
+
+  return { initialize, initializeFunnel, save, find, list, recordFunnelEvent, summarizeFunnel };
 }
 
 let productionStore;

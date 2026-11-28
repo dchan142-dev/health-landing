@@ -1,6 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
+import { FUNNEL_EVENTS } from "../reels-quiz/funnel.mjs";
 import { createApplication } from "../server/app.mjs";
 import { createReelsAdmin } from "../server/reels-admin.mjs";
 
@@ -93,11 +94,18 @@ before(async () => {
     getSession: (headers) => app.auth.api.getSession({ headers }),
     getStore: () => ({
       list: async () => [submission, triage],
-      summarizeFunnel: async ({ day, axis }) => {
-        const entry = { day_code: "05", axis_code: "dual" };
-        return day === "05" && axis === "dual"
-          ? [{ ...entry, event_name: "page_view", sessions: 2 }, { ...entry, event_name: "welcome_play", sessions: 1 }]
-          : [{ ...entry, event_name: "page_view", sessions: 4 }];
+      getFunnelStats: async ({ dayCode, axisCode }) => {
+        const filtered = dayCode === "05" && axisCode === "dual";
+        const visits = filtered ? 2 : 4;
+        return {
+          stages: Object.entries(FUNNEL_EVENTS).map(([event_name, label], index) => ({
+            event_name, label, sessions: index === 0 ? visits : index === 1 && filtered ? 1 : 0,
+            pct_of_landing: index === 0 ? 100 : index === 1 && filtered ? 50 : 0,
+            retention_from_prev: index === 0 ? 100 : index === 1 && filtered ? 50 : 0,
+            drop_from_prev: index === 1 ? visits - Number(filtered) : index === 2 && filtered ? 1 : 0,
+          })),
+          by_day_axis: [{ day_code: "05", axis_code: "dual", page_views: visits, q7_completed: 0, unlocked: 0, wa_clicks: 0 }],
+        };
       },
       find: async (key) => [submission, triage].find((record) => record.submission_id === key),
     }),
@@ -252,7 +260,7 @@ test("the Reels dashboard signs in on its own page and loads only Reels records"
     assert.equal(requests.at(-1), "/api/admin/funnel-stats?days=30&day=05&axis=dual");
     assert.equal(csv.getAttribute("href"), "/api/admin/funnel-stats?days=30&day=05&axis=dual&format=csv");
     assert.equal(document.querySelectorAll("#funnel-stages-list progress").length, 16);
-    assert.match(document.querySelector("#funnel-stages-list").textContent, /開播 Welcome1 次（佔入頁 50.0%）較上一步留存 50.0%流失 1/);
+    assert.match(document.querySelector("#funnel-stages-list").textContent, /開播 Welcome1 次（佔入頁 50.0%）較上一步留存 50.0%流失 -1/);
     assert.match(document.querySelector("#funnel-day-axis-tbody tr").textContent, /Day 05dual2000/);
   } finally {
     dom.window.close();

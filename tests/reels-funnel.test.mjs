@@ -34,6 +34,7 @@ async function track(payload, headers = { origin }, raw = JSON.stringify(payload
 test("tracking requires an exact trusted origin or same-origin referrer", async () => {
   for (const headers of [
     {}, { origin: "null" }, { origin: origin + ".invalid" },
+    { origin: "https://health-decoder.com" },
     { origin: "https://outside.example", referer: origin + "/reels-quiz/" },
     { origin, referer: "https://outside.example/reels-quiz/" },
   ]) {
@@ -52,7 +53,7 @@ test("tracking rejects oversized JSON, non-JSON media, and fields outside the an
   assert.equal((await track(payload, { origin }, "{")).status, 400);
   for (const override of [
     { event_name: "custom" }, { event_name: "constructor" }, { day: "31" },
-    { axis: "made-up" }, { session_key: "invalid" },
+    { day: "1" }, { axis: "made-up" }, { device_type: "tablet" }, { session_key: "invalid" },
     { email: "name@example.test" }, { answers: {} },
   ]) assert.equal((await track({ ...payload, ...override })).status, 400);
   const { rows } = await db.query("SELECT session_key FROM hd_reels_funnel_events WHERE session_key = $1", [payload.session_key]);
@@ -117,8 +118,25 @@ test("the last-24-hour filter excludes older events and schema creates both inde
   ]);
 });
 
+test("tracking discards arbitrary personal-looking values entered in campaign fields", async () => {
+  const payload = event({ entry_id: "Chris-Chan", src: "2001:db8::1234" });
+  assert.equal((await track(payload)).status, 204);
+  const { rows } = await db.query("SELECT entry_id, src_tag FROM hd_reels_funnel_events WHERE session_key = $1", [payload.session_key]);
+  assert.deepEqual(rows, [{ entry_id: "", src_tag: "" }]);
+});
+
+test("legacy-shaped session tokens are stored opaquely and still deduplicate", async () => {
+  const payload = event({ session_key: "chris-chan-98760001", day: "26", axis: "gut" });
+  assert.equal((await track(payload)).status, 204);
+  assert.equal((await track(payload)).status, 204);
+  const { rows } = await db.query("SELECT session_key FROM hd_reels_funnel_events WHERE day_code = '26' AND axis_code = 'gut'");
+  assert.equal(rows.length, 1);
+  assert.match(rows[0].session_key, /^[a-f0-9]{64}$/);
+});
+
 test("funnel reports share the existing access control and CSV uses a BOM", async () => {
   assert.equal((await report("format=json", {})).status, 401);
+  assert.equal((await report("key=" + exportKey, {})).status, 401);
   assert.equal((await report("format=json", { cookie: "visitor" })).status, 403);
   assert.equal((await report("format=json&from=2026-02-30")).status, 400);
   assert.equal((await report("format=json&from=2026-11-29&to=2026-11-28")).status, 400);
@@ -130,4 +148,25 @@ test("funnel reports share the existing access control and CSV uses a BOM", asyn
   assert.match(csv.headers.get("content-disposition"), /reels-funnel-7d-day05-dual\.csv/);
   assert.deepEqual([...new Uint8Array(await csv.clone().arrayBuffer()).slice(0, 3)], [239, 187, 191]);
   assert.match(await csv.text(), /"page_view","01\. 總入頁","[0-9]+"/);
+});
+
+test("funnel CSV escapes formula prefixes in string cells", async () => {
+  const exportAdmin = createReelsAdmin({
+    origin, exportKey,
+    getStore: () => ({
+      getFunnelStats: async () => ({
+        by_day_axis: [],
+        stages: ["=", "+", "-", "@"].map(prefix => ({
+          event_name: "page_view", label: `${prefix}1`, sessions: 1,
+          pct_of_landing: 100, retention_from_prev: 100, drop_from_prev: 0,
+        })),
+      }),
+    }),
+  });
+  const response = await exportAdmin.funnelStats(new Request(origin + "/api/admin/funnel-stats?format=csv", {
+    headers: { authorization: "Bearer " + exportKey },
+  }));
+  assert.equal(response.status, 200);
+  const csv = await response.text();
+  for (const prefix of ["=", "+", "-", "@"]) assert.ok(csv.includes(`"'${prefix}1"`));
 });

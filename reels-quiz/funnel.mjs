@@ -1,15 +1,25 @@
 const FUNNEL_STORAGE_KEY = "hd_reels_funnel_sid_v1";
 const INACTIVITY_LIMIT_MS = 48 * 60 * 60 * 1000;
 const FUNNEL_TAG = /^[a-zA-Z0-9_:-]{0,64}$/;
+const funnelSources = new Set([
+  "direct", "facebook", "fb", "instagram", "ig", "whatsapp", "wa",
+  "manychat", "manychat-facebook", "manychat-fb", "manychat-instagram", "manychat-ig",
+]);
 
 export function isFunnelSessionKey(value) {
   return typeof value === "string" && /^[a-zA-Z0-9_-]{12,64}$/.test(value);
 }
 
-export function cleanFunnelTag(value) {
+export function cleanFunnelEntry(value, day, axis) {
   if (typeof value !== "string" || !FUNNEL_TAG.test(value)) return "";
-  // Campaign codes can carry a Day or Axis, but never a Hong Kong phone number.
-  return /(?:^|[_:-])(?:852[-_:]?)?\d{8}(?:$|[_:-])/.test(value) ? "" : value;
+  const tag = value.toLowerCase();
+  return [`${day}:${axis}`, `reel:${day}`, `day${day}`, `day-${day}`].includes(tag) ? tag : "";
+}
+
+export function cleanFunnelSource(value) {
+  if (typeof value !== "string" || !FUNNEL_TAG.test(value)) return "";
+  const tag = value.toLowerCase();
+  return funnelSources.has(tag) ? tag : "";
 }
 
 export const FUNNEL_EVENTS = Object.freeze({
@@ -34,8 +44,8 @@ export const FUNNEL_EVENTS = Object.freeze({
 export function createFunnelTracker({ day, axis, params, devMode }, browser = window) {
   if (devMode) return () => {};
 
-  const entry_id = cleanFunnelTag(params.get("entry"));
-  const src = cleanFunnelTag(params.get("src"));
+  const entry_id = cleanFunnelEntry(params.get("entry"), day, axis);
+  const src = cleanFunnelSource(params.get("src"));
   const visitScope = `${day}:${axis}`;
   let sessionKey;
   const queued = new Set();
@@ -70,6 +80,7 @@ export function createFunnelTracker({ day, axis, params, devMode }, browser = wi
   return function trackFunnel(event_name) {
     if (!Object.hasOwn(FUNNEL_EVENTS, event_name) || queued.has(event_name)) return;
     try {
+      if (browser.document?.body?.classList.contains("dev-mode")) return;
       const device_type = browser.innerWidth > 768 ? "desktop" : "mobile";
       const body = JSON.stringify({ session_key: getSessionKey(), event_name, day, axis, entry_id, src, device_type });
       try {

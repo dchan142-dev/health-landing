@@ -48,6 +48,10 @@ test("dev mode skips tracking and a failed beacon falls back to keepalive fetch"
   const dev = browser();
   (await tracker(dev, { devMode: true }))("page_view");
   assert.deepEqual(dev.requests, []);
+  const styledDev = browser();
+  styledDev.document = { body: { classList: { contains: name => name === "dev-mode" } } };
+  (await tracker(styledDev))("page_view");
+  assert.deepEqual(styledDev.requests, []);
   const blocked = browser({ beacon: () => false });
   (await tracker(blocked))("page_view");
   assert.equal(blocked.requests.length, 2);

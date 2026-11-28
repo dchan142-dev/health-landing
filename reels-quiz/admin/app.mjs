@@ -100,7 +100,7 @@ function renderFunnelStages(stages) {
       if (stage.drop_from_prev) {
         const drop = document.createElement("span");
         drop.className = "hd-drop-badge";
-        drop.textContent = `流失 ${countFormat.format(stage.drop_from_prev)}`;
+        drop.textContent = `流失 -${countFormat.format(stage.drop_from_prev)}`;
         retention.append(drop);
       }
       metrics.append(retention);
@@ -157,7 +157,7 @@ async function loadFunnel() {
     if (request.signal.aborted) return;
     const visits = stages.find(stage => stage.event_name === "page_view")?.sessions ?? 0;
     const unlocked = stages.find(stage => stage.event_name === "step10_unlocked")?.sessions ?? 0;
-    if (stages.some(stage => stage.sessions)) renderFunnelStages(stages);
+    renderFunnelStages(stages);
     renderFunnelBreakdown(by_day_axis);
     funnelStatus.textContent = stages.some(stage => stage.sessions)
       ? `總入頁 ${countFormat.format(visits)} 次，成功解鎖 ${countFormat.format(unlocked)} 次。`

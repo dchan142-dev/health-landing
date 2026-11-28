@@ -1,5 +1,5 @@
 import { AXES_META, DAY_TO_AXIS } from "../reels-quiz/quiz-data.mjs";
-import { cleanFunnelTag, FUNNEL_EVENTS, isFunnelSessionKey } from "../reels-quiz/funnel.mjs";
+import { cleanFunnelEntry, cleanFunnelSource, FUNNEL_EVENTS, isFunnelSessionKey } from "../reels-quiz/funnel.mjs";
 import { serveApi } from "../server/bridge.mjs";
 import { productionReelsStore } from "../server/reels-store.mjs";
 
@@ -18,12 +18,11 @@ function json(error, status, headers = {}) {
 function sameOrigin(headers, origin) {
   const source = headers.get("origin");
   const referrer = headers.get("referer");
-  const isAllowed = value => value === origin || value === PRODUCTION_ORIGIN;
   if (source === null && referrer === null) return false;
-  if (source !== null && !isAllowed(source)) return false;
+  if (source !== null && source !== origin) return false;
   if (referrer === null) return true;
   try {
-    return isAllowed(new URL(referrer).origin);
+    return new URL(referrer).origin === origin;
   } catch {
     return false;
   }
@@ -46,19 +45,17 @@ export async function trackReels(request, { store, origin }) {
 
   if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
       Object.keys(payload).some(key => !eventFields.has(key))) return json("事件資料不正確。", 400);
-  const { session_key, event_name, day = "01", axis = "metabolic", entry_id, src, device_type } = payload;
-  const day_code = typeof day === "string" ? day.trim().padStart(2, "0") : "";
-  const axis_code = typeof axis === "string" ? axis.trim().toLowerCase() : "";
+  const { session_key, event_name, day = "01", axis = "metabolic", entry_id, src, device_type = "mobile" } = payload;
   if (!isFunnelSessionKey(session_key) || typeof event_name !== "string" || !Object.hasOwn(FUNNEL_EVENTS, event_name) ||
-      !Object.hasOwn(DAY_TO_AXIS, day_code) || !Object.hasOwn(AXES_META, axis_code)) {
+      typeof day !== "string" || !Object.hasOwn(DAY_TO_AXIS, day) ||
+      typeof axis !== "string" || !Object.hasOwn(AXES_META, axis) || !["desktop", "mobile"].includes(device_type)) {
     return json("事件資料不正確。", 400);
   }
 
   try {
     await store.recordFunnelEvent({
-      session_key, event_name, day_code, axis_code,
-      entry_id: cleanFunnelTag(entry_id), src_tag: cleanFunnelTag(src),
-      device_type: device_type === "desktop" ? "desktop" : "mobile",
+      sessionKey: session_key, eventName: event_name, dayCode: day, axisCode: axis,
+      entryId: cleanFunnelEntry(entry_id, day, axis), srcTag: cleanFunnelSource(src), deviceType: device_type,
     });
     return new Response(null, { status: 204, headers: safetyHeaders });
   } catch {

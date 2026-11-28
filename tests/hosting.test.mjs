@@ -106,6 +106,7 @@ test("the static build retains the website and production Reels questionnaire wh
     "intake/schema.mjs",
     "reels-quiz/index.html",
     "reels-quiz/quiz.mjs",
+    "reels-quiz/funnel.mjs",
     "reels-quiz/quiz-data.mjs",
     "reels-quiz/quiz.css",
     "reels-quiz/admin/index.html",
@@ -118,6 +119,8 @@ test("the static build retains the website and production Reels questionnaire wh
   for (const path of [
     "server/app.mjs",
     "api/health-intake.js",
+    "api/track.js",
+    "api/admin/funnel-stats.js",
     "scripts",
     "docs",
     "integrations",

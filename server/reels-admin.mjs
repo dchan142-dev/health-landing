@@ -1,5 +1,4 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { FUNNEL_EVENTS } from "../reels-quiz/funnel.mjs";
 import { DAY_TO_AXIS } from "../reels-quiz/quiz-data.mjs";
 import { application } from "./runtime.mjs";
 
@@ -7,9 +6,6 @@ const mainOrigin = "https://health-decoder.com";
 const axisKeys = ["metabolic", "mito", "gut", "dual"];
 const answerKeys = ["q1", "q2", "q3", "q4", "q5", "q6", "q7"];
 const funnelWindows = [1, 7, 14, 30, 90];
-const breakdownColumns = {
-  page_view: "page_views", q7_submit: "q7_completed", step10_unlocked: "unlocked", step13_wa_click: "wa_clicks",
-};
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const hkTimestamp = new Intl.DateTimeFormat("sv-SE", {
   dateStyle: "short",
@@ -100,34 +96,7 @@ async function exportFunnel(params, store) {
 
   const requestedDays = Number(params.get("days"));
   const days = from || to ? null : funnelWindows.includes(requestedDays) ? requestedDays : 7;
-  const rows = await store.summarizeFunnel({ days, from, to, day, axis });
-  const counts = new Map();
-  const breakdown = new Map();
-  for (const { day_code, axis_code, event_name, sessions } of rows) {
-    if (!Object.hasOwn(FUNNEL_EVENTS, event_name)) continue;
-    const count = Number(sessions);
-    counts.set(event_name, (counts.get(event_name) ?? 0) + count);
-    const key = `${day_code}:${axis_code}`;
-    if (!breakdown.has(key)) {
-      breakdown.set(key, { day_code, axis_code, page_views: 0, q7_completed: 0, unlocked: 0, wa_clicks: 0 });
-    }
-    if (Object.hasOwn(breakdownColumns, event_name)) breakdown.get(key)[breakdownColumns[event_name]] = count;
-  }
-
-  const visits = counts.get("page_view") ?? 0;
-  const percent = (count, total) => total ? Number((100 * count / total).toFixed(1)) : 0;
-  let previous = null;
-  const stages = Object.entries(FUNNEL_EVENTS).map(([event_name, label]) => {
-    const sessions = counts.get(event_name) ?? 0;
-    const stage = {
-      event_name, label, sessions,
-      pct_of_landing: percent(sessions, visits),
-      retention_from_prev: previous === null ? 100 : percent(sessions, previous),
-      drop_from_prev: previous === null ? 0 : Math.max(0, previous - sessions),
-    };
-    previous = sessions;
-    return stage;
-  });
+  const { stages, by_day_axis } = await store.getFunnelStats({ days, from, to, dayCode: day, axisCode: axis });
   if (params.get("format") === "csv") {
     const filename = `reels-funnel-${days ? `${days}d` : "custom"}${day ? `-day${day}` : ""}${axis ? `-${axis}` : ""}.csv`;
     return csvDownload([
@@ -136,7 +105,7 @@ async function exportFunnel(params, store) {
         [event_name, label, sessions, pct_of_landing, retention_from_prev, drop_from_prev]),
     ], filename);
   }
-  return json({ ok: true, filters: { days, from, to, day: day ?? "all", axis: axis ?? "all" }, stages, by_day_axis: [...breakdown.values()] }, 200);
+  return json({ ok: true, filters: { days, from, to, day: day ?? "all", axis: axis ?? "all" }, stages, by_day_axis }, 200);
 }
 
 function csvRow(record, origin) {

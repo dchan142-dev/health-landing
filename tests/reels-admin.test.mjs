@@ -1,6 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
+import { FUNNEL_EVENTS } from "../reels-quiz/funnel.mjs";
 import { createApplication } from "../server/app.mjs";
 import { createReelsAdmin } from "../server/reels-admin.mjs";
 
@@ -93,6 +94,19 @@ before(async () => {
     getSession: (headers) => app.auth.api.getSession({ headers }),
     getStore: () => ({
       list: async () => [submission, triage],
+      getFunnelStats: async ({ dayCode, axisCode }) => {
+        const filtered = dayCode === "05" && axisCode === "dual";
+        const visits = filtered ? 2 : 4;
+        return {
+          stages: Object.entries(FUNNEL_EVENTS).map(([event_name, label], index) => ({
+            event_name, label, sessions: index === 0 ? visits : index === 1 && filtered ? 1 : 0,
+            pct_of_landing: index === 0 ? 100 : index === 1 && filtered ? 50 : 0,
+            retention_from_prev: index === 0 ? 100 : index === 1 && filtered ? 50 : 0,
+            drop_from_prev: index === 1 ? visits - Number(filtered) : index === 2 && filtered ? 1 : 0,
+          })),
+          by_day_axis: [{ day_code: "05", axis_code: "dual", page_views: visits, q7_completed: 0, unlocked: 0, wa_clicks: 0 }],
+        };
+      },
       find: async (key) => [submission, triage].find((record) => record.submission_id === key),
     }),
   });
@@ -194,6 +208,9 @@ test("the Reels dashboard signs in on its own page and loads only Reels records"
         cookie = response.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
         return response;
       }
+      if (path.startsWith("/api/admin/funnel-stats?")) {
+        return adminRequest("funnelStats", path, cookie ? { cookie } : {});
+      }
       assert.equal(path, "/api/export?format=json");
       return adminRequest("exportCsv", path, cookie ? { cookie } : {});
     };
@@ -203,6 +220,7 @@ test("the Reels dashboard signs in on its own page and loads only Reels records"
     assert.ok(form, "The Reels login must stay on the Reels dashboard");
     assert.equal(document.querySelector("#sign-in").hidden, false);
     assert.equal(document.querySelector("#download-csv").hidden, true);
+    assert.equal(document.querySelector("#funnel-analytics-card").hidden, true);
 
     form.elements.email.value = "admin@example.test";
     form.elements.password.value = "Admin-test-password-123!";
@@ -213,6 +231,7 @@ test("the Reels dashboard signs in on its own page and loads only Reels records"
       "/api/export?format=json",
       "/api/health-intake/auth/sign-in/email",
       "/api/export?format=json",
+      "/api/admin/funnel-stats?days=7",
     ]);
     assert.equal(dom.window.location.href, dashboardUrl);
     assert.equal(document.querySelector("#sign-in").hidden, true);
@@ -224,6 +243,25 @@ test("the Reels dashboard signs in on its own page and loads only Reels records"
     assert.equal(links[0].getAttribute("href"), "/api/report-pdf?id=" + id);
     assert.match(document.querySelector("#records").textContent, /測試客人陳小姐/);
     assert.equal(document.querySelector("#records script"), null);
+
+    const funnel = document.querySelector("#funnel-analytics-card");
+    assert.equal(funnel.hidden, false);
+    const days = document.querySelector("#funnel-days-select");
+    const day = document.querySelector("#funnel-day-select");
+    const axis = document.querySelector("#funnel-axis-select");
+    assert.equal(day.options.length, 31);
+    days.value = "30";
+    day.value = "05";
+    axis.value = "dual";
+    axis.dispatchEvent(new dom.window.Event("change"));
+    const csv = funnel.querySelector("[download]");
+    for (let attempt = 0; csv.hidden && attempt < 50; attempt++)
+      await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(requests.at(-1), "/api/admin/funnel-stats?days=30&day=05&axis=dual");
+    assert.equal(csv.getAttribute("href"), "/api/admin/funnel-stats?days=30&day=05&axis=dual&format=csv");
+    assert.equal(document.querySelectorAll("#funnel-stages-list progress").length, 16);
+    assert.match(document.querySelector("#funnel-stages-list").textContent, /開播 Welcome1 次（佔入頁 50.0%）較上一步留存 50.0%流失 -1/);
+    assert.match(document.querySelector("#funnel-day-axis-tbody tr").textContent, /Day 05dual2000/);
   } finally {
     dom.window.close();
   }

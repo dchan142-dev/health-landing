@@ -1,9 +1,11 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { DAY_TO_AXIS } from "../reels-quiz/quiz-data.mjs";
 import { application } from "./runtime.mjs";
 
 const mainOrigin = "https://health-decoder.com";
 const axisKeys = ["metabolic", "mito", "gut", "dual"];
 const answerKeys = ["q1", "q2", "q3", "q4", "q5", "q6", "q7"];
+const funnelWindows = [1, 7, 14, 30, 90];
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const hkTimestamp = new Intl.DateTimeFormat("sv-SE", {
   dateStyle: "short",
@@ -69,6 +71,43 @@ function csvCell(value) {
   return '"' + text.replaceAll('"', '""') + '"';
 }
 
+function csvDownload(rows, filename) {
+  const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  return download(csv, "text/csv; charset=utf-8", filename);
+}
+
+function validDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000-")) return false;
+  const timestamp = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(timestamp.getTime()) && timestamp.toISOString().slice(0, 10) === value;
+}
+
+async function exportFunnel(params, store) {
+  const from = params.get("from") || null;
+  const to = params.get("to") || null;
+  const rawDay = params.get("day")?.trim().toLowerCase();
+  const rawAxis = params.get("axis")?.trim().toLowerCase();
+  const day = rawDay && rawDay !== "all" ? rawDay.padStart(2, "0") : null;
+  const axis = rawAxis && rawAxis !== "all" ? rawAxis : null;
+  if ((from && !validDate(from)) || (to && !validDate(to)) || (from && to && from > to) ||
+      (day && !Object.hasOwn(DAY_TO_AXIS, day)) || (axis && !axisKeys.includes(axis))) {
+    return json({ error: "請檢查日期範圍、Day 同 Axis。" }, 400);
+  }
+
+  const requestedDays = Number(params.get("days"));
+  const days = from || to ? null : funnelWindows.includes(requestedDays) ? requestedDays : 7;
+  const { stages, by_day_axis } = await store.getFunnelStats({ days, from, to, dayCode: day, axisCode: axis });
+  if (params.get("format") === "csv") {
+    const filename = `reels-funnel-${days ? `${days}d` : "custom"}${day ? `-day${day}` : ""}${axis ? `-${axis}` : ""}.csv`;
+    return csvDownload([
+      ["事件代碼", "階段名稱", "不重複工作階段數", "佔入頁比例(%)", "較上一步留存(%)", "較上一步流失數"],
+      ...stages.map(({ event_name, label, sessions, pct_of_landing, retention_from_prev, drop_from_prev }) =>
+        [event_name, label, sessions, pct_of_landing, retention_from_prev, drop_from_prev]),
+    ], filename);
+  }
+  return json({ ok: true, filters: { days, from, to, day: day ?? "all", axis: axis ?? "all" }, stages, by_day_axis }, 200);
+}
+
 function csvRow(record, origin) {
   const { user, bmi, ratios, answers, booking } = record;
   const date = new Date(record.submitted_at);
@@ -115,14 +154,13 @@ export function createReelsAdmin({ getStore, getSession, exportKey, origin = mai
   }
 
   return {
+    funnelStats: secure(async (url, store) => exportFunnel(url.searchParams, store)),
     exportCsv: secure(async (url, store) => {
       const records = await store.list();
       if (url.searchParams.get("format") === "json") {
         return json({ records: records.map((record) => recordSummary(record, origin)) }, 200);
       }
-      const rows = [csvHeaders, ...records.map((record) => csvRow(record, origin))];
-      const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
-      return download(csv, "text/csv; charset=utf-8", "health-decoder-reels.csv");
+      return csvDownload([csvHeaders, ...records.map((record) => csvRow(record, origin))], "health-decoder-reels.csv");
     }),
     reportPdf: secure(async (url, store) => {
       const id = url.searchParams.get("id") ?? "";

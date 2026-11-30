@@ -8,7 +8,9 @@ try {
   await app.initialize();
   await app.bindWingTung();
   console.log("WingTung tracker account binding confirmed.");
-  await productionReelsStore().initialize();
+  const reelsStore = productionReelsStore();
+  await reelsStore.initialize();
+  await reelsStore.initializeFunnel();
   const { HD_ADMIN_EMAIL, HD_ADMIN_NAME, HD_ADMIN_PASSWORD } = process.env;
   if (HD_ADMIN_EMAIL || HD_ADMIN_NAME || HD_ADMIN_PASSWORD) {
     if (

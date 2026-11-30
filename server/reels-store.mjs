@@ -1,5 +1,6 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import pg from "pg";
+import { FUNNEL_EVENTS } from "../reels-quiz/funnel.mjs";
 import {
   AGE_RANGES,
   AXES_META,
@@ -14,6 +15,10 @@ import {
 } from "../reels-quiz/quiz-data.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const FUNNEL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const breakdownColumns = {
+  page_view: "page_views", q7_submit: "q7_completed", step10_unlocked: "unlocked", step13_wa_click: "wa_clicks",
+};
 const EVENT_RANK = { triage_aborted_level1: 0, quiz_unlocked: 1, booking_intent: 2 };
 
 const SCHEMA = `
@@ -25,6 +30,24 @@ const SCHEMA = `
     payload_ciphertext text NOT NULL,
     updated_at timestamptz NOT NULL DEFAULT NOW()
   )`;
+
+const FUNNEL_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS hd_reels_funnel_events (
+    id BIGSERIAL PRIMARY KEY,
+    session_key VARCHAR(64) NOT NULL,
+    event_name VARCHAR(40) NOT NULL,
+    day_code VARCHAR(8) NOT NULL DEFAULT '01',
+    axis_code VARCHAR(16) NOT NULL DEFAULT 'metabolic',
+    entry_id VARCHAR(64) NOT NULL DEFAULT '',
+    src_tag VARCHAR(64) NOT NULL DEFAULT '',
+    device_type VARCHAR(16) NOT NULL DEFAULT 'mobile',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_reels_funnel_session_event UNIQUE (session_key, event_name)
+  )`;
+const FUNNEL_INDEXES = [
+  "CREATE INDEX IF NOT EXISTS idx_reels_funnel_created_at ON hd_reels_funnel_events (created_at DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_reels_funnel_day_axis ON hd_reels_funnel_events (day_code, axis_code, event_name)",
+];
 
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const isUuid = value => typeof value === "string" && UUID.test(value);
@@ -125,22 +148,29 @@ function normalize(payload, now) {
   };
 }
 
-export function createReelsStore({ pool, encryptionKey, now = () => new Date() }) {
-  const key = Buffer.from(encryptionKey ?? "", "base64");
-  if (!pool || key.length !== 32) throw new Error("Reels storage configuration is incomplete");
+function schemaInitializer(pool, ...statements) {
   let schemaReady;
-
-  function initialize() {
-    schemaReady ??= pool.query(SCHEMA).catch(error => {
+  async function apply() {
+    for (const statement of statements) await pool.query(statement);
+  }
+  return function initialize() {
+    schemaReady ??= apply().catch(error => {
       // Concurrent first requests from separate function instances may reach the catalog together.
-      if (["23505", "42P07"].includes(error.code)) return pool.query(SCHEMA);
+      if (["23505", "42P07"].includes(error.code)) return apply();
       throw error;
     }).catch(error => {
       schemaReady = undefined;
       throw error;
     });
     return schemaReady;
-  }
+  };
+}
+
+export function createReelsStore({ pool, encryptionKey, now = () => new Date() }) {
+  const key = Buffer.from(encryptionKey ?? "", "base64");
+  if (!pool || key.length !== 32) throw new Error("Reels storage configuration is incomplete");
+  const initialize = schemaInitializer(pool, SCHEMA);
+  const initializeFunnel = schemaInitializer(pool, FUNNEL_SCHEMA, ...FUNNEL_INDEXES);
 
   function seal(record) {
     const nonce = randomBytes(12);
@@ -229,7 +259,61 @@ export function createReelsStore({ pool, encryptionKey, now = () => new Date() }
     return rows.map(unseal);
   }
 
-  return { initialize, save, find, list };
+  async function recordFunnelEvent({ sessionKey, eventName, dayCode, axisCode, entryId, srcTag, deviceType }) {
+    const storedSessionKey = FUNNEL_UUID.test(sessionKey)
+      ? sessionKey.toLowerCase()
+      : createHmac("sha256", key).update("hd_reels_funnel:").update(sessionKey).digest("hex");
+    await initializeFunnel();
+    await pool.query(`
+      INSERT INTO hd_reels_funnel_events (session_key, event_name, day_code, axis_code, entry_id, src_tag, device_type)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      ON CONFLICT (session_key, event_name) DO NOTHING`,
+    [storedSessionKey, eventName, dayCode, axisCode, entryId, srcTag, deviceType]);
+  }
+
+  async function getFunnelStats({ days = 7, dayCode = null, axisCode = null, from = null, to = null } = {}) {
+    await initializeFunnel();
+    const { rows } = await pool.query(`
+      SELECT day_code, axis_code, event_name, COUNT(*) AS sessions
+      FROM hd_reels_funnel_events
+      WHERE ($1::int IS NULL OR created_at >= NOW() - ($1::int * INTERVAL '24 hours'))
+        AND ($2::date IS NULL OR created_at >= ($2::date::timestamp AT TIME ZONE 'Asia/Hong_Kong'))
+        AND ($3::date IS NULL OR created_at < (($3::date + 1)::timestamp AT TIME ZONE 'Asia/Hong_Kong'))
+        AND ($4::text IS NULL OR day_code = $4)
+        AND ($5::text IS NULL OR axis_code = $5)
+      GROUP BY day_code, axis_code, event_name
+      ORDER BY day_code, axis_code`, [days, from, to, dayCode, axisCode]);
+    const counts = new Map();
+    const breakdown = new Map();
+    for (const { day_code, axis_code, event_name, sessions } of rows) {
+      if (!Object.hasOwn(FUNNEL_EVENTS, event_name)) continue;
+      const count = Number(sessions);
+      counts.set(event_name, (counts.get(event_name) ?? 0) + count);
+      const key = `${day_code}:${axis_code}`;
+      if (!breakdown.has(key)) {
+        breakdown.set(key, { day_code, axis_code, page_views: 0, q7_completed: 0, unlocked: 0, wa_clicks: 0 });
+      }
+      if (Object.hasOwn(breakdownColumns, event_name)) breakdown.get(key)[breakdownColumns[event_name]] = count;
+    }
+
+    const visits = counts.get("page_view") ?? 0;
+    const percent = (count, total) => total ? Number((100 * count / total).toFixed(1)) : 0;
+    let previous = null;
+    const stages = Object.entries(FUNNEL_EVENTS).map(([event_name, label]) => {
+      const sessions = counts.get(event_name) ?? 0;
+      const stage = {
+        event_name, label, sessions,
+        pct_of_landing: percent(sessions, visits),
+        retention_from_prev: previous === null ? 100 : percent(sessions, previous),
+        drop_from_prev: previous === null ? 0 : Math.max(0, previous - sessions),
+      };
+      previous = sessions;
+      return stage;
+    });
+    return { stages, by_day_axis: [...breakdown.values()] };
+  }
+
+  return { initialize, initializeFunnel, save, find, list, recordFunnelEvent, getFunnelStats };
 }
 
 let productionStore;

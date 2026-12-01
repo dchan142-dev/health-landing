@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import handler from "../api/health-intake.js";
-import { serveApi } from "../server/bridge.mjs";
+import { resolveAppOrigin, serveApi } from "../server/bridge.mjs";
 
 function response() {
   return {
@@ -233,4 +233,20 @@ test('daily entry and assets use private no-store, noindex and same-origin CSP',
     assert.match(headers['x-robots-tag'],/noindex/);
     assert.match(headers['content-security-policy'],/default-src 'self'/);
   }
+});
+
+test("resolveAppOrigin supports Vercel preview URLs, explicit APP_ORIGIN, and production fallback", () => {
+  assert.equal(resolveAppOrigin({}), "https://health-decoder.com");
+  assert.equal(
+    resolveAppOrigin({ APP_ORIGIN: "https://custom.health-decoder.com" }),
+    "https://custom.health-decoder.com",
+  );
+  assert.equal(
+    resolveAppOrigin({
+      VERCEL_ENV: "preview",
+      VERCEL_URL: "health-landing-abc123.vercel.app",
+      APP_ORIGIN: "https://health-decoder.com",
+    }),
+    "https://health-landing-abc123.vercel.app",
+  );
 });

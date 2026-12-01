@@ -1,9 +1,8 @@
 import { AXES_META, DAY_TO_AXIS } from "../reels-quiz/quiz-data.mjs";
 import { cleanFunnelEntry, cleanFunnelSource, FUNNEL_EVENTS, isFunnelSessionKey } from "../reels-quiz/funnel.mjs";
-import { serveApi } from "../server/bridge.mjs";
+import { resolveAppOrigin, serveApi } from "../server/bridge.mjs";
 import { productionReelsStore } from "../server/reels-store.mjs";
 
-const PRODUCTION_ORIGIN = "https://health-decoder.com";
 const MAX_BODY_BYTES = 2 * 1024;
 const safetyHeaders = {
   "cache-control": "no-store, no-cache, must-revalidate, private",
@@ -71,7 +70,7 @@ export function serveReelsTrack(req, res, { origin, store }) {
 
 export default function handler(req, res) {
   return serveReelsTrack(req, res, {
-    origin: process.env.APP_ORIGIN || PRODUCTION_ORIGIN,
+    origin: resolveAppOrigin(),
     store: { recordFunnelEvent: event => productionReelsStore().recordFunnelEvent(event) },
   });
 }

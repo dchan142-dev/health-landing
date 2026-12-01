@@ -1,4 +1,4 @@
-import { serveApi } from "../server/bridge.mjs";
+import { resolveAppOrigin, serveApi } from "../server/bridge.mjs";
 import { productionReelsStore } from "../server/reels-store.mjs";
 
 const MAX_BODY_BYTES = 12 * 1024;
@@ -41,7 +41,7 @@ export async function submitReels(request, { store, origin }) {
 }
 
 export default async function handler(req, res) {
-  const origin = process.env.APP_ORIGIN;
+  const origin = resolveAppOrigin();
   const store = { save: payload => productionReelsStore().save(payload) };
   const app = { fetch: request => submitReels(request, { store, origin }) };
   return serveApi(req, res, app, origin);

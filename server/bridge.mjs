@@ -1,3 +1,15 @@
+export const PRODUCTION_ORIGIN = "https://health-decoder.com";
+
+/**
+ * Resolve the trusted origin for Vercel Production, Preview, and fallback environments.
+ */
+export function resolveAppOrigin(env = process.env) {
+  if (env.VERCEL_ENV === "preview" && env.VERCEL_URL) {
+    return `https://${env.VERCEL_URL}`;
+  }
+  return env.APP_ORIGIN || PRODUCTION_ORIGIN;
+}
+
 export async function serveApi(req, res, app, origin, { maxBodyBytes, errorHeaders } = {}) {
   try {
     const source = new URL(req.url, origin),

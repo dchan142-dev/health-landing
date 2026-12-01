@@ -1,9 +1,9 @@
 import { application } from "../server/runtime.mjs";
-import { serveApi } from "../server/bridge.mjs";
+import { resolveAppOrigin, serveApi } from "../server/bridge.mjs";
 
 export default async function handler(req, res) {
   try {
-    return await serveApi(req, res, application(), process.env.APP_ORIGIN);
+    return await serveApi(req, res, application(), resolveAppOrigin());
   } catch {
     res.writeHead(503, {
       "content-type": "application/json",

@@ -128,6 +128,11 @@ function updateMuteBtnUI() {
   muteVideoBtn.textContent = userPreferredUnmuted ? "🔊 有聲" : "🔇 已靜音";
 }
 
+function ctaRevealThreshold(duration) {
+  if (!Number.isFinite(duration) || duration <= 0) return Infinity;
+  return Math.min(Math.max(0, duration - 1.05), Math.min(10, Math.max(2, duration * 0.3)));
+}
+
 function revealVideoCta() {
   if (state.phase === "video") skipVideoBtn.classList.remove("delayed-hide");
 }
@@ -168,7 +173,9 @@ function armStallTimer() {
 }
 
 videoEl.addEventListener("timeupdate", () => {
-  if (Number.isFinite(videoEl.duration) && videoEl.duration - videoEl.currentTime <= 1.05) videoReachedEnd();
+  if (!Number.isFinite(videoEl.duration)) return;
+  if (videoEl.currentTime >= ctaRevealThreshold(videoEl.duration)) revealVideoCta();
+  if (videoEl.duration - videoEl.currentTime <= 1.05) videoReachedEnd();
 });
 videoEl.addEventListener("ended", () => {
   clearTimeout(stallTimer);
@@ -177,7 +184,7 @@ videoEl.addEventListener("ended", () => {
 videoEl.addEventListener("playing", () => {
   clearVideoStatus();
   startPlayBtn.classList.add("hide");
-  if (state.phase === "video" && videoEl.duration - videoEl.currentTime > 1.05) {
+  if (state.phase === "video" && videoEl.currentTime < ctaRevealThreshold(videoEl.duration)) {
     skipVideoBtn.classList.add("delayed-hide");
   }
 });

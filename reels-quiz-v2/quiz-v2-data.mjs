@@ -77,10 +77,10 @@ export const YES_NO_GROUPS = {
     groupTitle: "血糖血脂與血管訊號",
     axisKey: "metabolic",
     items: [
-      { id: "q2_1", text: "手腳唔算肥，但有個明顯肚腩，或者驗出脂肪肝？", short: "肚腩／脂肪肝" },
-      { id: "q2_2", text: "體檢驗過血糖、血脂或者膽固醇超標？", short: "血糖／血脂超標" },
-      { id: "q2_3", text: "血壓偏高，或者時高時低唔穩定？", short: "血壓偏高唔穩" },
-      { id: "q2_4", text: "食完飯特別易眼瞓，或者小傷口慢埋口、睇嘢轉矇？", short: "餐後眼瞓／微血管訊號" },
+      { id: "q2_1", text: "有明顯肚腩（手腳唔算肥），或者體檢驗出脂肪肝？", short: "肚腩／脂肪肝" },
+      { id: "q2_2", text: "體檢驗過血糖、血脂或膽固醇，任何一項超標？", short: "血糖／血脂超標" },
+      { id: "q2_3", text: "血壓偏高，或者成日上上落落唔穩定？", short: "血壓偏高唔穩" },
+      { id: "q2_4", text: "食完飯特別易眼瞓，或者小傷口好慢埋口，或者睇嘢轉矇？", short: "餐後眼瞓／微血管訊號" },
     ],
   },
   q3: {
@@ -91,23 +91,23 @@ export const YES_NO_GROUPS = {
     groupTitle: "體力與肌肉表現",
     axisKey: "mito",
     items: [
-      { id: "q3_1", text: "瞓足時間，起身依然散晒、日頭成日唔夠電？", short: "瞓醒依然無電" },
-      { id: "q3_2", text: "過馬路越行越慢、行幾步就喘，或者扭樽蓋唔夠力？", short: "行慢氣喘／握力跌" },
-      { id: "q3_3", text: "雙腳開始無力、行多兩步腳軟，擔心跌親？", short: "雙腳無力怕跌" },
-      { id: "q3_4", text: "入冷氣房手腳冰凍，或者病完、食大餐後個人要攰幾日？", short: "手腳冰凍／恢復慢" },
+      { id: "q3_1", text: "瞓足時間起身依然散晒無電，或者病完同食完大餐要攰幾日？", short: "長攰無電／恢復慢" },
+      { id: "q3_2", text: "行路越行越慢，或者行幾步就喘，或者扭樽蓋唔夠力？", short: "行慢氣喘／握力跌" },
+      { id: "q3_3", text: "雙腳開始無力腳軟，或者開始擔心容易跌親？", short: "雙腳無力怕跌" },
+      { id: "q3_4", text: "一入冷氣房或者天氣轉涼，手腳就長期冰凍唔暖？", short: "手腳長期冰凍" },
     ],
   },
   q4: {
     id: "q4",
     clip: "05-q4-gut",
     clipEndSec: CLIP_TRIM_SECONDS["05-q4-gut"],
-    badge: "問題 4 / 7 · 心腸發炎",
+    badge: "問題 4 / 7 · 慢性發炎",
     groupTitle: "腸胃與慢性發炎",
     axisKey: "gut",
     items: [
-      { id: "q4_1", text: "成日胃脹、消化唔好，或者排便唔暢順？", short: "胃脹／排便唔順" },
-      { id: "q4_2", text: "濕疹皮膚痕、長年鼻敏感，反反覆覆斷唔到尾？", short: "濕疹／鼻敏感翻發" },
-      { id: "q4_3", text: "無跌無扭親，朝早手指僵硬，或者肩頸腰背關節陰陰痛？", short: "手指僵／周身陰痛" },
+      { id: "q4_1", text: "成日胃脹消化唔好，或者排便長期唔暢順？", short: "胃脹／排便唔順" },
+      { id: "q4_2", text: "濕疹皮膚痕，或者長年鼻敏感反反覆覆斷唔到尾？", short: "濕疹／鼻敏感翻發" },
+      { id: "q4_3", text: "朝早起身手指僵硬屈唔埋，或者無跌親無扭親，肩頸腰背關節成日陰陰痛？", short: "手指僵／周身陰痛" },
     ],
   },
   q5: {
@@ -118,9 +118,10 @@ export const YES_NO_GROUPS = {
     groupTitle: "每日固定處方西藥",
     axisKey: "dual",
     items: [
-      { id: "q5_1", text: "目前每日固定食緊降血壓藥或者降血糖藥？", short: "血壓藥／血糖藥", crossAxis: "metabolic" },
+      { id: "q5_1", text: "目前每日固定食緊降血壓藥，或者降血糖藥？", short: "血壓藥／血糖藥", crossAxis: "metabolic" },
       { id: "q5_2", text: "目前每日固定食緊降膽固醇藥（例如他汀類）？", short: "膽固醇藥（他汀）", crossAxis: "mito" },
-      { id: "q5_3", text: "長期配緊胃藥／薄血藥，或者每日固定食緊 3 種或以上西藥？", short: "胃藥／薄血藥／3種以上", crossAxis: "gut" },
+      { id: "q5_3", text: "目前每日固定食緊薄血藥，或者抗凝血藥？", short: "薄血藥／抗凝血藥", crossAxis: "gut" },
+      { id: "q5_4", text: "目前有長期食胃藥（抑制胃酸）？", short: "長期胃藥", crossAxis: "gut" },
     ],
   },
   q6: {
@@ -131,9 +132,9 @@ export const YES_NO_GROUPS = {
     groupTitle: "近三個月突發或惡化不適",
     axisKey: null,
     items: [
-      { id: "q6_1", text: "過去三個月，靜止或行一層樓梯就胸痛、心翳或者氣促？", short: "胸痛心翳氣促", isDanger: true },
-      { id: "q6_2", text: "過去三個月，試過起身突然一陣暈、險跌倒或者口齒不清？", short: "突暈／口齒不清", isDanger: true },
-      { id: "q6_3", text: "過去三個月，試過大便帶血／黑便、視力驟變或者無故體重急跌？", short: "便血／視力驟變／急瘦", isDanger: true },
+      { id: "q6_1", text: "近三個月，靜止或者行一層樓梯就胸痛，或者心翳氣促？", short: "胸痛心翳氣促", isDanger: true },
+      { id: "q6_2", text: "近三個月，試過起身突然一陣暈，或者險啲跌倒，或者突然口齒不清？", short: "突暈／口齒不清", isDanger: true },
+      { id: "q6_3", text: "近三個月，試過大便帶血或黑便，或者視力突然驟變，或者無故體重急跌？", short: "便血／視力驟變／急瘦", isDanger: true },
     ],
   },
 };
@@ -152,6 +153,13 @@ export const Q7_GOAL = {
   ],
 };
 
+export function normalizeAnswerState(value) {
+  if (value === true || value === "yes") return "yes";
+  if (value === "unsure") return "unsure";
+  if (value === false || value === "no") return "no";
+  return "";
+}
+
 export function evaluateAxesV2(axis, answers = {}) {
   const safeAxis = Object.hasOwn(AXES_META, axis) ? axis : "metabolic";
   const yesNo = answers.yesNo || {};
@@ -161,23 +169,34 @@ export function evaluateAxesV2(axis, answers = {}) {
   if (answers.q1 && answers.q1 !== "唔肯定") sc[safeAxis] += 2;
 
   const confirmedByGroup = {};
+  const unsureByGroup = {};
   let confirmedCount = 0;
+  let unsureCount = 0;
 
-  // 公平歸一化：每軸症狀滿分統一為 12（4 句軸每句 +3；3 句軸每句 +4），消除 4 題 vs 3 題不均等
+  // 公平歸一化：每軸症狀滿分統一為 12（4 句軸每句「有」+3；3 句軸每句「有」+4；「唔清楚」計 +1 盲點觀察分）
   for (const [groupKey, group] of Object.entries(YES_NO_GROUPS)) {
     const hits = [];
+    const unsures = [];
     const perItemWeight = group.axisKey ? Math.round(12 / group.items.length) : 0;
     for (const item of group.items) {
-      if (yesNo[item.id] === true) {
+      const ans = normalizeAnswerState(yesNo[item.id]);
+      if (ans === "yes") {
         hits.push(item);
         if (group.axisKey) {
           confirmedCount += 1;
           sc[group.axisKey] += perItemWeight;
           if (item.crossAxis) sc[item.crossAxis] += 1;
         }
+      } else if (ans === "unsure") {
+        unsures.push(item);
+        if (group.axisKey) {
+          unsureCount += 1;
+          sc[group.axisKey] += 1;
+        }
       }
     }
     confirmedByGroup[groupKey] = hits;
+    unsureByGroup[groupKey] = unsures;
   }
 
   const total = Object.values(sc).reduce((a, b) => a + b, 0) || 1;
@@ -197,14 +216,16 @@ export function evaluateAxesV2(axis, answers = {}) {
     ratios,
     sortedIds,
     confirmedCount,
+    unsureCount,
     confirmedByGroup,
+    unsureByGroup,
     isLowSignal: confirmedCount === 0,
   };
 }
 
 export function hasRedFlagsV2(answers = {}) {
   const yesNo = answers.yesNo || {};
-  return YES_NO_GROUPS.q6.items.some(item => item.isDanger && yesNo[item.id] === true);
+  return YES_NO_GROUPS.q6.items.some(item => item.isDanger && normalizeAnswerState(yesNo[item.id]) === "yes");
 }
 
 export function computeBMI(heightCm, weightKg) {

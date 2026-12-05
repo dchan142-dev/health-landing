@@ -5,11 +5,12 @@ import {
   evaluateAxesV2, hasRedFlagsV2, computeBMI, buildBookingDates,
 } from "../reels-quiz-v2/quiz-v2-data.mjs";
 
-test("Q2-Q6 has exactly 17 high-signal Yes/No items and correct clip trim points", () => {
+test("Q2-Q6 has exactly 18 high-signal items (4-4-3-4-3 with standalone blood thinner) and correct clip trim points", () => {
   const counts = Object.fromEntries(
     Object.entries(YES_NO_GROUPS).map(([k, g]) => [k, g.items.length]),
   );
-  assert.deepEqual(counts, { q2: 4, q3: 4, q4: 3, q5: 3, q6: 3 });
+  assert.deepEqual(counts, { q2: 4, q3: 4, q4: 3, q5: 4, q6: 3 });
+  assert.match(YES_NO_GROUPS.q5.items[2].text, /薄血藥/);
   assert.equal(CLIP_TRIM_SECONDS["03-q2-metabolic"], 4.7);
   assert.equal(CLIP_TRIM_SECONDS["04-q3-mito"], 7.5);
   assert.equal(CLIP_TRIM_SECONDS["05-q4-gut"], 7.1);
@@ -45,10 +46,15 @@ test("evaluateAxesV2 normalizes 3-item vs 4-item axes fairly and prevents entry 
   assert.equal(res1.winnerId, "gut");
   assert.equal(res1.isLowSignal, false);
 
-  // User with 0 confirmed signals triggers isLowSignal protection
-  const resZero = evaluateAxesV2("metabolic", { q1: "唔肯定", yesNo: {} });
-  assert.equal(resZero.confirmedCount, 0);
-  assert.equal(resZero.isLowSignal, true);
+  // User with 0 confirmed signals and 2 unsure blindspots
+  const resUnsure = evaluateAxesV2("metabolic", {
+    q1: "唔肯定",
+    yesNo: { q2_2: "unsure", q5_2: "unsure", q6_1: "unsure" },
+  });
+  assert.equal(resUnsure.confirmedCount, 0);
+  assert.equal(resUnsure.unsureCount, 2);
+  assert.equal(resUnsure.isLowSignal, true);
+  assert.equal(hasRedFlagsV2({ yesNo: { q6_1: "unsure" } }), false);
 });
 
 test("hasRedFlagsV2 triggers if any of the 3 Q6 items is true", () => {

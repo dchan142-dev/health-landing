@@ -35,18 +35,24 @@ test("createMockTracker records unique funnel events without network calls", () 
   assert.equal(tracker.getLogs()[0].event, "page_view");
 });
 
-test("Yes/No single-card flow advances item by item and supports undo", () => {
+test("Yes/No/Unsure single-card flow advances item by item and supports undo", () => {
   const { document, app } = mountQuiz("?reel=r01&dev=1");
   app.goStep("q2", "panel");
   assert.match(document.getElementById("panelBody").textContent, /第 1 \/ 4 句/);
+  assert.match(document.getElementById("panelBody").textContent, /中任何一項即揀「有」/);
+  assert.match(document.getElementById("panelBody").textContent, /唔清楚/);
   app.answerYesNo("q2_1", true, true);
-  assert.equal(app.state.answers.yesNo.q2_1, true);
+  assert.equal(app.state.answers.yesNo.q2_1, "yes");
   assert.equal(app.state.ynIndex, 1);
   assert.match(document.getElementById("panelBody").textContent, /第 2 \/ 4 句/);
 
+  app.answerYesNo("q2_2", "unsure", true);
+  assert.equal(app.state.answers.yesNo.q2_2, "unsure");
+  assert.equal(app.state.ynIndex, 2);
+
   app.prevYesNoItem();
-  assert.equal(app.state.ynIndex, 0);
-  assert.match(document.getElementById("panelBody").textContent, /第 1 \/ 4 句/);
+  assert.equal(app.state.ynIndex, 1);
+  assert.match(document.getElementById("panelBody").textContent, /第 2 \/ 4 句/);
 });
 
 test("answering Yes on any Q6 red-flag item routes to safety_stop", () => {
@@ -86,12 +92,17 @@ test("checkout enforces meetingConsent gate before unlocking report1", () => {
   assert.equal(app.state.step, "report1");
 });
 
-test("report1 displays low-signal preventive message when confirmedCount is 0", () => {
+test("report1 displays low-signal preventive message and unsure report reminder", () => {
   const { document, app } = mountQuiz("?reel=r01&dev=1");
   app.state.paidLocked = true;
   app.state.answers = { q1: "唔肯定", yesNo: {}, q7: "goal" };
   app.goStep("report1", "panel");
   assert.match(document.getElementById("panelTitle").textContent, /暫未見明顯高負荷訊號/);
+
+  app.state.answers = { q1: "唔肯定", yesNo: { q2_2: "unsure", q5_2: "unsure" }, q7: "goal" };
+  app.goStep("report1", "panel");
+  assert.match(document.getElementById("panelTitle").textContent, /2 項待核對/);
+  assert.match(document.getElementById("panelBody").textContent, /驗身報告同藥袋/);
 });
 
 test("booking uses 4 districts with 會面地區 wording and no store names", () => {

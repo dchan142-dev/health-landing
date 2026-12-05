@@ -1,7 +1,8 @@
 import { REELS_REGISTRY, resolveEntry } from "./reels-registry.mjs";
 import {
   AGE_RANGES, AXES_META, CLIP_TRIM_SECONDS, DISTRICTS, GENDERS, OFFLINE_STEPS,
-  Q7_GOAL, YES_NO_GROUPS, buildBookingDates, computeBMI, evaluateAxesV2, hasRedFlagsV2,
+  Q7_GOAL, YES_NO_GROUPS, buildBookingDates, computeBMI, evaluateAxesV2,
+  hasRedFlagsV2, normalizeAnswerState,
 } from "./quiz-v2-data.mjs";
 
 const MEDIA_ROOT = "/demo/reels-quiz/media/";
@@ -370,19 +371,20 @@ export function initQuizV2(win = window) {
       return;
     }
 
-    // Q2–Q6：銀髮極簡單卡「有／冇」（逐句必答、零滾動）
+    // Q2–Q6：銀髮極簡單卡「有／冇／唔清楚」（逐句必答、零滾動、清晰影片疊加）
     if (YES_NO_GROUPS[s]) {
       const group = YES_NO_GROUPS[s];
       const idx = Math.min(Math.max(0, state.ynIndex), group.items.length - 1);
       state.ynIndex = idx;
       const item = group.items[idx];
-      const curAns = state.answers.yesNo[item.id];
+      const curAns = normalizeAnswerState(state.answers.yesNo[item.id]);
       badge.textContent = group.badge;
       title.textContent = group.groupTitle;
       body.innerHTML = `
         <div class="yn-stage">
           <div class="yn-progress">
             <span class="yn-counter">第 ${idx + 1} / ${group.items.length} 句</span>
+            <span class="yn-any-hint">中任何一項即揀「有」</span>
             <div class="yn-dots" aria-hidden="true">
               ${group.items.map((_, i) => `<span class="yn-dot ${i < idx ? "done" : i === idx ? "current" : ""}"></span>`).join("")}
             </div>
@@ -391,15 +393,18 @@ export function initQuizV2(win = window) {
             <p class="yn-question">${escapeHtml(item.text)}</p>
           </div>
           <div class="yn-actions">
-            <button type="button" class="yn-btn yn-btn-yes ${curAns === true ? "picked" : ""}" data-click="answerYesNo" data-arg1="${item.id}" data-arg2="yes">
+            <button type="button" class="yn-btn yn-btn-yes ${curAns === "yes" ? "picked" : ""}" data-click="answerYesNo" data-arg1="${item.id}" data-arg2="yes">
               <span>✓ 有</span>
               <small>我有呢個情況</small>
             </button>
-            <button type="button" class="yn-btn yn-btn-no ${curAns === false ? "picked" : ""}" data-click="answerYesNo" data-arg1="${item.id}" data-arg2="no">
+            <button type="button" class="yn-btn yn-btn-no ${curAns === "no" ? "picked" : ""}" data-click="answerYesNo" data-arg1="${item.id}" data-arg2="no">
               <span>✕ 冇</span>
               <small>暫時無呢個情況</small>
             </button>
           </div>
+          <button type="button" class="yn-btn-unsure ${curAns === "unsure" ? "picked" : ""}" data-click="answerYesNo" data-arg1="${item.id}" data-arg2="unsure">
+            <span>？ 唔清楚／未驗過</span>
+          </button>
         </div>
       `;
       footer.innerHTML = idx > 0
@@ -461,17 +466,21 @@ export function initQuizV2(win = window) {
       badge.textContent = "覆核確認";
       title.textContent = "確認你剛才填寫嘅身體訊號";
       const rows = [
-        { step: "q1", label: "問題 1 · 最想搞清楚", chips: [state.answers.q1 || "未選擇"] },
+        { step: "q1", label: "問題 1 · 最想搞清楚", yesChips: [state.answers.q1 || "未選擇"], unsureChips: [] },
         ...["q2", "q3", "q4", "q5"].map(k => ({
           step: k,
           label: YES_NO_GROUPS[k].badge,
-          chips: evalRes.confirmedByGroup[k].map(it => it.short),
+          yesChips: evalRes.confirmedByGroup[k].map(it => it.short),
+          unsureChips: (evalRes.unsureByGroup[k] || []).map(it => `？${it.short}`),
         })),
-        { step: "q7", label: "問題 7 · 見面首要目標", chips: [state.answers.q7 || "未選擇"] },
+        { step: "q7", label: "問題 7 · 見面首要目標", yesChips: [state.answers.q7 || "未選擇"], unsureChips: [] },
       ];
+      const unsureSummary = evalRes.unsureCount > 0
+        ? `，另外有 <strong>${evalRes.unsureCount} 項</strong>「唔清楚／待核對」`
+        : "";
       body.innerHTML = `
         <div class="confirmed-banner">
-          你剛才親手確認了 <strong>${evalRes.confirmedCount} 項</strong> 身體訊號。<br/>
+          你剛才親手確認了 <strong>${evalRes.confirmedCount} 項</strong> 身體訊號${unsureSummary}。<br/>
           按以下任何一組都可以返回微調，確認無誤就可以解鎖分析報告。
         </div>
         <div class="review-list">
@@ -479,9 +488,9 @@ export function initQuizV2(win = window) {
             <button type="button" class="review-row" data-click="editFromReview" data-arg1="${r.step}">
               <div class="review-row-head">${escapeHtml(r.label)} <span>修改 →</span></div>
               <div class="chip-wrap">
-                ${r.chips.length
-                  ? r.chips.map(c => `<span class="ans-chip">${escapeHtml(c)}</span>`).join("")
-                  : `<span class="ans-chip none-chip">呢組全選「冇」</span>`}
+                ${r.yesChips.map(c => `<span class="ans-chip">${escapeHtml(c)}</span>`).join("")}
+                ${r.unsureChips.map(c => `<span class="ans-chip unsure-chip">${escapeHtml(c)}</span>`).join("")}
+                ${!r.yesChips.length && !r.unsureChips.length ? `<span class="ans-chip none-chip">呢組全選「冇」</span>` : ""}
               </div>
             </button>
           `).join("")}
@@ -564,7 +573,7 @@ export function initQuizV2(win = window) {
       const bmiInfo = computeBMI(state.user.heightCm, state.user.weightKg);
       badge.textContent = "個人初步分析報告";
       title.textContent = evalRes.isLowSignal
-        ? "暫未見明顯高負荷訊號"
+        ? (evalRes.unsureCount > 0 ? `暫未見明顯高負荷，有 ${evalRes.unsureCount} 項待核對` : "暫未見明顯高負荷訊號")
         : `首要核心火頭：${winAxis.name}`;
       const barsHtml = evalRes.sortedIds.map((k, idx) => {
         const m = AXES_META[k];
@@ -583,12 +592,20 @@ export function initQuizV2(win = window) {
         </div>
       ` : "";
       const summaryBoxText = evalRes.isLowSignal
-        ? "你今次未有確認任何明顯高負荷症狀，現階段屬於日常預防與保養觀察期；如希望了解深層體質數據或為屋企人梳理，仍可預約線下交流。"
+        ? (evalRes.unsureCount > 0
+          ? `你今次未有確認明顯高負荷症狀，但有 ${evalRes.unsureCount} 項指標或用藥屬於「唔清楚／未驗過」。建議首次見面帶埋驗身報告同藥袋，我幫你即場逐項核對清楚。`
+          : "你今次未有確認任何明顯高負荷症狀，現階段屬於日常預防與保養觀察期；如希望了解深層體質數據或為屋企人梳理，仍可預約線下交流。")
         : winAxis.why;
+      const unsureBoxHtml = (!evalRes.isLowSignal && evalRes.unsureCount > 0) ? `
+        <div class="info-box" style="border-color:var(--warn-border);font-size:14.5px;">
+          🔎 你另外有 <strong>${evalRes.unsureCount} 項</strong> 揀咗「唔清楚／未驗過」——首次見面時歡迎帶埋驗身報告同藥袋，我幫你即場逐項核對。
+        </div>
+      ` : "";
       body.innerHTML = `
-        <p class="report-note">根據你親手確認嘅 <strong>${evalRes.confirmedCount} 項</strong> 身體訊號及優先權重計算，供首次見面梳理方向參考。</p>
+        <p class="report-note">根據你親手確認嘅 <strong>${evalRes.confirmedCount} 項</strong> 身體訊號${evalRes.unsureCount > 0 ? `及 <strong>${evalRes.unsureCount} 項</strong> 待核對盲點` : ""}計算，供首次見面梳理方向參考。</p>
         <div class="ratio-stack">${barsHtml}</div>
         <div class="info-box">${summaryBoxText}</div>
+        ${unsureBoxHtml}
         ${bmiHtml}
         <div class="warn-box">
           🎁 想領取【完整問卷分析報告 PDF 版】留底保存？完成下一步會面地區預約確認即可領取。
@@ -845,8 +862,8 @@ export function initQuizV2(win = window) {
   function answerYesNo(itemId, valOrBool, immediate = false) {
     const group = YES_NO_GROUPS[state.step];
     if (!group) return;
-    const boolVal = typeof valOrBool === "boolean" ? valOrBool : valOrBool === "yes";
-    state.answers.yesNo[itemId] = boolVal;
+    const normVal = normalizeAnswerState(valOrBool) || "no";
+    state.answers.yesNo[itemId] = normVal;
     saveTabState();
 
     const finishMove = () => {

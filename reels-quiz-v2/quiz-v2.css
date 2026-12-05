@@ -385,6 +385,42 @@ body.dev-mode .hud-row { display: flex; }
   color: #5EEAD4;
   font-size: 14.5px;
 }
+.yn-any-hint {
+  font-size: 13px;
+  font-weight: 800;
+  color: #FDE68A;
+  background: rgba(245, 158, 11, 0.20);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+.yn-btn-unsure {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 13px;
+  font-size: 15.5px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.08);
+  color: #E2E8F0;
+  border: 1.5px dashed rgba(203, 213, 225, 0.42);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.yn-btn-unsure.picked {
+  background: rgba(245, 158, 11, 0.28);
+  border-color: #FBBF24;
+  color: #FEF3C7;
+}
+.ans-chip.unsure-chip {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-color: var(--warn-border);
+}
 .glass-panel.dock-mode .yn-dot {
   background: rgba(255, 255, 255, 0.28);
 }

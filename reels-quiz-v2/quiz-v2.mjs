@@ -563,13 +563,15 @@ export function initQuizV2(win = window) {
       const winAxis = evalRes.winner;
       const bmiInfo = computeBMI(state.user.heightCm, state.user.weightKg);
       badge.textContent = "個人初步分析報告";
-      title.textContent = `首要核心火頭：${winAxis.name}`;
+      title.textContent = evalRes.isLowSignal
+        ? "暫未見明顯高負荷訊號"
+        : `首要核心火頭：${winAxis.name}`;
       const barsHtml = evalRes.sortedIds.map((k, idx) => {
         const m = AXES_META[k];
         const pct = evalRes.ratios[k];
         return `
-          <div class="ratio-card ${idx === 0 ? "top-winner" : ""}">
-            <div class="ratio-head"><span>${idx === 0 ? "★ " : ""}${m.name}</span><span>${pct}%</span></div>
+          <div class="ratio-card ${idx === 0 && !evalRes.isLowSignal ? "top-winner" : ""}">
+            <div class="ratio-head"><span>${idx === 0 && !evalRes.isLowSignal ? "★ " : ""}${m.name}</span><span>${pct}%</span></div>
             <div class="ratio-track"><div class="ratio-fill" style="width:${pct}%;background:${m.color};"></div></div>
           </div>
         `;
@@ -580,10 +582,13 @@ export function initQuizV2(win = window) {
           <div style="font-size:14px;color:var(--ink-sub);">${bmiInfo.risk}</div>
         </div>
       ` : "";
+      const summaryBoxText = evalRes.isLowSignal
+        ? "你今次未有確認任何明顯高負荷症狀，現階段屬於日常預防與保養觀察期；如希望了解深層體質數據或為屋企人梳理，仍可預約線下交流。"
+        : winAxis.why;
       body.innerHTML = `
         <p class="report-note">根據你親手確認嘅 <strong>${evalRes.confirmedCount} 項</strong> 身體訊號及優先權重計算，供首次見面梳理方向參考。</p>
         <div class="ratio-stack">${barsHtml}</div>
-        <div class="info-box">${winAxis.why}</div>
+        <div class="info-box">${summaryBoxText}</div>
         ${bmiHtml}
         <div class="warn-box">
           🎁 想領取【完整問卷分析報告 PDF 版】留底保存？完成下一步會面地區預約確認即可領取。

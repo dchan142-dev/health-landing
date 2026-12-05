@@ -11,12 +11,12 @@ export const AXES_META = {
     name: "三高糖脂代謝軸",
     color: "#0D9488",
     clip: "02a-q1-metabolic",
-    q1Title: "講到三高或脂肪肝，最想先搞清楚邊樣？",
+    q1Title: "講到三高或脂肪肝，最想搞清楚邊一項？",
     q1Opts: [
-      { val: "食緊藥或戒晒口，報告依然超標", short: "努力仍超標", label: "食緊藥或戒晒口，報告依然超標" },
-      { val: "手腳瘦肚腩大／驗出脂肪肝", short: "肚腩／脂肪肝", label: "手腳瘦肚腩大／驗出脂肪肝" },
-      { val: "唔想再靠加藥，想由生活穩住數字", short: "想由生活穩住", label: "唔想再加藥，想由生活穩住數字" },
-      { val: "擔心血管再塞／想排清改善次序", short: "擔心血管／排次序", label: "擔心血管再塞／想排清改善次序" },
+      { val: "血糖超標／餐後好易眼瞓", short: "血糖／眼瞓", label: "血糖超標／餐後好易眼瞓" },
+      { val: "血脂或膽固醇超標", short: "血脂／膽固醇", label: "血脂或膽固醇超標" },
+      { val: "血壓偏高／時高時低唔穩", short: "血壓波動", label: "血壓偏高／時高時低唔穩" },
+      { val: "肚腩明顯／驗出脂肪肝", short: "肚腩／脂肪肝", label: "肚腩明顯／驗出脂肪肝" },
       { val: "唔肯定", short: "唔肯定", label: "唔肯定", isNone: true },
     ],
     why: "飲食結構、糖脂代謝負荷同血管微循環互相牽動，單靠戒口未必解決底層負荷。",
@@ -28,10 +28,10 @@ export const AXES_META = {
     clip: "02b-q1-mito",
     q1Title: "唔夠電或行極無效，最困擾邊一種？",
     q1Opts: [
-      { val: "瞓足時間依然無電／飯氣攻心", short: "長攰無電", label: "瞓足依然無電／日頭好易攰" },
-      { val: "日日行步數做運動，狀態依然無起色", short: "行極無效", label: "日日行步數，狀態依然無起色" },
-      { val: "腳力急跌、抽筋麻痺或怕跌親", short: "腳力跌／抽筋", label: "腳力急跌、抽筋麻痺或怕跌親" },
-      { val: "長新冠後遺／手腳長凍／恢復好慢", short: "手腳凍／恢復慢", label: "長新冠易攰／手腳凍／恢復慢" },
+      { val: "瞓足時間起身依然散晒無電", short: "瞓醒無電", label: "瞓足時間起身依然散晒無電" },
+      { val: "日頭好易攰、精神體力急跌", short: "易攰體力跌", label: "日頭好易攰、精神體力急跌" },
+      { val: "行路變慢、上樓梯喘或無力", short: "行慢氣喘", label: "行路變慢、上樓梯喘或無力" },
+      { val: "雙腳無力、抽筋或怕跌親", short: "腳軟／抽筋", label: "雙腳無力、抽筋或怕跌親" },
       { val: "唔肯定", short: "唔肯定", label: "唔肯定", isNone: true },
     ],
     why: "細胞發電效率同肌肉儲備下降，令體力恢復變慢，亦令糖份同脂肪更難被消耗。",
@@ -58,10 +58,10 @@ export const AXES_META = {
     clip: "02d-q1-dual",
     q1Title: "關於長期處方西藥，最想搞清楚邊一點？",
     q1Opts: [
-      { val: "由最初一粒藥越加越多，唔想越食越虛", short: "藥越加越多", label: "藥越加越多，唔想越食越虛" },
-      { val: "見指數食到正常，想知點先有本錢同醫生傾減藥", short: "想知點減藥", label: "想知點先有本錢同醫生傾減藥" },
-      { val: "食降膽固醇藥後，大髀小腿成日痠軟無力", short: "膽固醇藥痠軟", label: "食膽固醇藥後，雙腳痠軟無力" },
-      { val: "長年食三高藥配胃藥，個胃依然唔妥兼無力", short: "長期配胃藥", label: "長期配胃藥，個胃仍唔妥無力" },
+      { val: "藥越加越多，唔想越食越虛", short: "藥越加越多", label: "藥越加越多，唔想越食越虛" },
+      { val: "準時食藥，報告依然未穩定", short: "食藥仍唔穩", label: "準時食藥，報告依然未穩定" },
+      { val: "食藥後有不適或覺得無力", short: "食藥不適無力", label: "食藥後有不適或覺得無力" },
+      { val: "想知點樣安全配合生活改善", short: "安全配合改善", label: "想知點樣安全配合生活改善" },
       { val: "唔肯定", short: "唔肯定", label: "唔肯定", isNone: true },
     ],
     why: "藥物幫手穩住即時數字，同時要留意藥物對身體養份嘅消耗，絕不建議自行停藥。",
@@ -155,21 +155,24 @@ export const Q7_GOAL = {
 export function evaluateAxesV2(axis, answers = {}) {
   const safeAxis = Object.hasOwn(AXES_META, axis) ? axis : "metabolic";
   const yesNo = answers.yesNo || {};
-  const sc = { metabolic: 2, mito: 2, gut: 2, dual: 1 };
-  sc[safeAxis] += 4;
-  if (answers.q1 && answers.q1 !== "唔肯定") sc[safeAxis] += 3;
+  // 四軸統一起始底分 1，並降低入口偏置（入口 +2、Q1 有效作答 +2），確保由真實確認嘅症狀主導結果
+  const sc = { metabolic: 1, mito: 1, gut: 1, dual: 1 };
+  sc[safeAxis] += 2;
+  if (answers.q1 && answers.q1 !== "唔肯定") sc[safeAxis] += 2;
 
   const confirmedByGroup = {};
   let confirmedCount = 0;
 
+  // 公平歸一化：每軸症狀滿分統一為 12（4 句軸每句 +3；3 句軸每句 +4），消除 4 題 vs 3 題不均等
   for (const [groupKey, group] of Object.entries(YES_NO_GROUPS)) {
     const hits = [];
+    const perItemWeight = group.axisKey ? Math.round(12 / group.items.length) : 0;
     for (const item of group.items) {
       if (yesNo[item.id] === true) {
         hits.push(item);
         if (group.axisKey) {
           confirmedCount += 1;
-          sc[group.axisKey] += 3;
+          sc[group.axisKey] += perItemWeight;
           if (item.crossAxis) sc[item.crossAxis] += 1;
         }
       }
@@ -195,6 +198,7 @@ export function evaluateAxesV2(axis, answers = {}) {
     sortedIds,
     confirmedCount,
     confirmedByGroup,
+    isLowSignal: confirmedCount === 0,
   };
 }
 

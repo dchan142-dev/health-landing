@@ -86,6 +86,14 @@ test("checkout enforces meetingConsent gate before unlocking report1", () => {
   assert.equal(app.state.step, "report1");
 });
 
+test("report1 displays low-signal preventive message when confirmedCount is 0", () => {
+  const { document, app } = mountQuiz("?reel=r01&dev=1");
+  app.state.paidLocked = true;
+  app.state.answers = { q1: "唔肯定", yesNo: {}, q7: "goal" };
+  app.goStep("report1", "panel");
+  assert.match(document.getElementById("panelTitle").textContent, /暫未見明顯高負荷訊號/);
+});
+
 test("booking uses 4 districts with 會面地區 wording and no store names", () => {
   const { document, app } = mountQuiz("?reel=r10&dev=1");
   app.state.paidLocked = true;

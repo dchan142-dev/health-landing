@@ -50,10 +50,10 @@ export const REELS_REGISTRY = Object.freeze([
 
   // （四）線粒體／代謝（25–30）
   { id: "r25", day: "25", axis: "mito", category: "線粒體", title: "25｜照鏡發覺近年突然殘得好快", hookHint: "近年突然殘得快、精神跌？先排查線粒體與慢性發炎。" },
-  { id: "r26", day: "26", axis: "metabolic", category: "代謝", title: "26｜有三高之後，發覺自己越嚟越易攰", hookHint: "三高同易攰往往連埋一齊，先分清邊條軸最需要處理。" },
+  { id: "r26", day: "26", axis: "mito", category: "線粒體", title: "26｜有三高之後，發覺自己越嚟越易攰", hookHint: "三高同易攰往往連埋一齊，先測清細胞發電同能量消耗狀態。" },
   { id: "r27", day: "27", axis: "mito", category: "線粒體", title: "27｜退休多咗時間，精神體力反而唔夠用", hookHint: "想有精神體力享受退休生活？先測清細胞發電狀態。" },
   { id: "r28", day: "28", axis: "mito", category: "線粒體", title: "28｜一攰就靠咖啡甜嘢頂，越頂越虛", hookHint: "靠咖啡甜品吊命越飲越虛？先查清長期無電嘅根源。" },
-  { id: "r29", day: "29", axis: "metabolic", category: "代謝", title: "29｜食一餐重口味，個人要攰足兩日", hookHint: "食餐豐富少少就攰足兩日？先測清你嘅代謝承受力。" },
+  { id: "r29", day: "29", axis: "mito", category: "線粒體", title: "29｜食一餐重口味，個人要攰足兩日", hookHint: "食餐豐富少少就斷電攰足兩日？先測清你嘅能量同代謝承受力。" },
   { id: "r30", day: "30", axis: "mito", category: "線粒體", title: "30｜過咗某個年紀，精神體力報告一齊急跌", hookHint: "精神、體力同報告一齊跌？先排清次序搵出突破口。" },
 
   // 戰線二：Live 01–09 直播精華入口
@@ -66,6 +66,15 @@ export const REELS_REGISTRY = Object.freeze([
   { id: "live07", axis: "metabolic", category: "Live精華", title: "Live 07｜血壓波動與血管微循環", hookHint: "由直播精華進入：先花 2 分鐘梳理血壓與血管負荷。" },
   { id: "live08", axis: "dual", category: "Live精華", title: "Live 08｜覆診報告解讀與排優先次序", hookHint: "由直播精華進入：先花 2 分鐘幫你整理最迫切嘅改善次序。" },
   { id: "live09", axis: "mito", category: "Live精華", title: "Live 09｜50+ 全面抗衰與能量修復", hookHint: "由直播精華進入：先花 2 分鐘搵出扭轉現況嘅突破口。" },
+
+  // 原七大專頁舊片（經 ManyChat 引導 Node 承接進入）
+  { id: "s_foodcoma", axis: "metabolic", category: "七大徵狀", title: "舊片｜飯氣攻心／餐後眼瞓", hookHint: "飯氣攻心往往同血糖波動及糖脂代謝有關，先花 2 分鐘睇清你最迫切嘅主軸。" },
+  { id: "s_numbness", axis: "metabolic", category: "七大徵狀", title: "舊片｜手腳麻痺", hookHint: "手腳麻痺有機會同微血管循環及代謝負荷相關，先做個初步評估梳理方向。" },
+  { id: "s_cramps", axis: "mito", category: "七大徵狀", title: "舊片｜半夜抽筋", hookHint: "經常性抽筋好多時同細胞能量、循環養份及肌力狀態有關，先做評估排清次序。" },
+  { id: "s_sarcopenia", axis: "mito", category: "七大徵狀", title: "舊片｜肌少症／腳力跌", hookHint: "肌力同行動力流失同細胞發電效率息息相關，先花 2 分鐘檢視體能底氣。" },
+  { id: "s_diasthenia", axis: "mito", category: "七大徵狀", title: "舊片｜長期無力易攰", hookHint: "長期無力易攰係細胞能量透支嘅警號，先做評估搵出核心突破口。" },
+  { id: "s_nocturia", axis: "mito", category: "七大徵狀", title: "舊片｜夜尿頻繁", hookHint: "夜尿唔止係膀胱問題，亦有機會同睡眠修復、循環及能量狀態相關，先做評估睇清根源。" },
+  { id: "s_awakening", axis: "mito", category: "七大徵狀", title: "舊片｜半夜早醒難再瞓", hookHint: "早醒淺眠會拖低日間修復同細胞發電，先花 2 分鐘評估你嘅核心負荷。" },
 ]);
 
 const BY_ID = new Map(REELS_REGISTRY.map(entry => [entry.id.toLowerCase(), entry]));

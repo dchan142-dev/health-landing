@@ -35,6 +35,22 @@ test("evaluateAxesV2 sums ratios to 100 and counts confirmed signals accurately"
   assert.equal(res.confirmedByGroup.q2.length, 2);
 });
 
+test("evaluateAxesV2 normalizes 3-item vs 4-item axes fairly and prevents entry bias override", () => {
+  // User entered via metabolic (Q1 answered), answered NO to all Q2 metabolic items,
+  // but answered YES to 2/3 gut items -> gut (1+8=9) must beat metabolic (1+2+2=5)
+  const res1 = evaluateAxesV2("metabolic", {
+    q1: AXES_META.metabolic.q1Opts[0].val,
+    yesNo: { q4_1: true, q4_2: true },
+  });
+  assert.equal(res1.winnerId, "gut");
+  assert.equal(res1.isLowSignal, false);
+
+  // User with 0 confirmed signals triggers isLowSignal protection
+  const resZero = evaluateAxesV2("metabolic", { q1: "唔肯定", yesNo: {} });
+  assert.equal(resZero.confirmedCount, 0);
+  assert.equal(resZero.isLowSignal, true);
+});
+
 test("hasRedFlagsV2 triggers if any of the 3 Q6 items is true", () => {
   assert.equal(hasRedFlagsV2({ yesNo: { q6_1: false, q6_2: false, q6_3: false } }), false);
   assert.equal(hasRedFlagsV2({ yesNo: { q6_1: false, q6_2: true, q6_3: false } }), true);

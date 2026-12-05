@@ -98,3 +98,72 @@ test("booking uses 4 districts with 會面地區 wording and no store names", ()
   assert.match(text, /觀塘/);
   assert.doesNotMatch(text, /門市/);
 });
+
+test("trimmed clip timeupdate pauses at clipEndSec, ignores seeking, and preserves playback rate on loadedmetadata", () => {
+  const { window, document, app } = mountQuiz("?reel=r01&dev=1");
+  const video = document.getElementById("duncanVideo");
+  let pauseCalls = 0;
+  video.pause = () => { pauseCalls += 1; };
+  Object.defineProperty(video, "duration", { configurable: true, value: 9.0 });
+
+  app.goStep("q2", "video");
+  document.getElementById("speedVideoBtn").click(); // 1 -> 1.5x
+  assert.equal(video.defaultPlaybackRate, 1.5);
+  video.playbackRate = 1.0; // simulate Safari resetting rate on clip load
+  video.dispatchEvent(new window.Event("loadedmetadata"));
+  assert.equal(video.playbackRate, 1.5);
+
+  // Seeking past clipEndSec must not falsely end playback
+  Object.defineProperty(video, "seeking", { configurable: true, value: true });
+  video.currentTime = 5.0;
+  video.dispatchEvent(new window.Event("timeupdate"));
+  assert.equal(pauseCalls, 0);
+  assert.equal(document.getElementById("skipVideoBtn").classList.contains("delayed-hide"), true);
+
+  // Normal playback reaching 4.3s pauses cleanly and reveals CTA
+  Object.defineProperty(video, "seeking", { configurable: true, value: false });
+  video.currentTime = 4.3;
+  video.dispatchEvent(new window.Event("timeupdate"));
+  assert.equal(pauseCalls, 1);
+  assert.equal(document.getElementById("skipVideoBtn").classList.contains("delayed-hide"), false);
+});
+
+test("sessionStorage restore enforces safety_stop on red flags and preserves editingFromReview", () => {
+  const dom = new JSDOM(htmlSource, { url: "http://localhost:3010/reels-quiz-v2/?reel=r01&dev=1" });
+  const { window } = dom;
+  const video = window.document.getElementById("duncanVideo");
+  video.load = () => {};
+  video.pause = () => {};
+  video.play = () => Promise.resolve();
+
+  // Case 1: red flag in saved report1 state forces safety_stop
+  window.sessionStorage.setItem("hd_reels_v2_proto:r01:metabolic:dev", JSON.stringify({
+    ts: Date.now(),
+    step: "report1",
+    phase: "panel",
+    paidLocked: true,
+    answers: { q1: "test", yesNo: { q6_1: true }, q7: "goal" },
+  }));
+  const app1 = initQuizV2(window);
+  assert.equal(app1.state.step, "safety_stop");
+  assert.equal(app1.state.paidLocked, false);
+
+  // Case 2: editingFromReview survives reload
+  const dom2 = new JSDOM(htmlSource, { url: "http://localhost:3010/reels-quiz-v2/?reel=r01&dev=1" });
+  const v2 = dom2.window.document.getElementById("duncanVideo");
+  v2.load = () => {};
+  v2.pause = () => {};
+  v2.play = () => Promise.resolve();
+  dom2.window.sessionStorage.setItem("hd_reels_v2_proto:r01:metabolic:dev", JSON.stringify({
+    ts: Date.now(),
+    step: "q2",
+    phase: "panel",
+    ynIndex: 3,
+    editingFromReview: true,
+    answers: { q1: "test", yesNo: { q2_1: false, q2_2: false, q2_3: false }, q7: "goal" },
+  }));
+  const app2 = initQuizV2(dom2.window);
+  assert.equal(app2.state.editingFromReview, true);
+  app2.answerYesNo("q2_4", true, true);
+  assert.equal(app2.state.step, "review");
+});

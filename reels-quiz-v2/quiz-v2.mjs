@@ -157,6 +157,7 @@ export function initQuizV2(win = window) {
         step: state.step,
         phase: state.phase,
         ynIndex: state.ynIndex,
+        editingFromReview: state.editingFromReview,
         axis: state.axis,
         answers: state.answers,
         user: state.user,
@@ -195,6 +196,7 @@ export function initQuizV2(win = window) {
         state.step = saved.step;
         state.phase = saved.phase === "panel" ? "panel" : "video";
         state.ynIndex = Number.isInteger(saved.ynIndex) && saved.ynIndex >= 0 ? saved.ynIndex : 0;
+        state.editingFromReview = saved.editingFromReview === true;
       }
       if (REPORT_STEPS.has(state.step) && !state.paidLocked) {
         state.step = "checkout";
@@ -264,7 +266,10 @@ export function initQuizV2(win = window) {
   }
 
   function syncSpeedUI() {
-    if (videoEl) videoEl.playbackRate = state.rate;
+    if (videoEl) {
+      videoEl.defaultPlaybackRate = state.rate;
+      videoEl.playbackRate = state.rate;
+    }
     const labels = { 1: "語速：正常", 1.5: "語速：1.5x", 2: "語速：2x", 0.8: "語速：慢速" };
     if (speedVideoBtn) speedVideoBtn.textContent = labels[state.rate] || "語速：正常";
   }
@@ -761,11 +766,13 @@ export function initQuizV2(win = window) {
   }
 
   function replayStepVideo() {
+    if (videoEl) {
+      try { videoEl.currentTime = 0; } catch {}
+    }
     state.phase = "video";
     saveTabState();
     applyPhaseUI();
     resetVideoCtaGuard();
-    if (videoEl) videoEl.currentTime = 0;
     loadClipFile(getStepClipKey(state.step), true);
   }
 
@@ -1053,8 +1060,14 @@ export function initQuizV2(win = window) {
   }
 
   // Video event listeners with soft clip-end trimming
+  videoEl?.addEventListener("loadedmetadata", () => {
+    if (state.phase === "video") syncSpeedUI();
+  });
+  videoEl?.addEventListener("playing", () => {
+    if (state.phase === "video") syncSpeedUI();
+  });
   videoEl?.addEventListener("timeupdate", () => {
-    if (state.phase !== "video") return;
+    if (state.phase !== "video" || videoEl.seeking) return;
     const effectiveDur = getEffectiveDuration(state.currentClipKey, videoEl.duration);
     if (!effectiveDur) return;
     const revealAt = Math.max(0.5, effectiveDur - 0.85);

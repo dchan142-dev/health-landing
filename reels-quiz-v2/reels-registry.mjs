@@ -1,5 +1,15 @@
 const VALID_AXES = new Set(["metabolic", "mito", "gut", "dual"]);
 
+// 完整保留 V1 舊片（含原七大專頁轉向與舊 Day 01–30 ManyChat 連結）嘅 ?day= 映射，絕不撞車
+export const LEGACY_DAY_TO_AXIS = Object.freeze({
+  "01": "metabolic", "02": "metabolic", "03": "metabolic", "04": "metabolic", "05": "dual",
+  "06": "mito", "07": "metabolic", "08": "metabolic", "09": "mito", "10": "gut",
+  "11": "gut", "12": "dual", "13": "mito", "14": "gut", "15": "dual",
+  "16": "mito", "17": "metabolic", "18": "gut", "19": "gut", "20": "metabolic",
+  "21": "mito", "22": "metabolic", "23": "gut", "24": "mito", "25": "dual",
+  "26": "metabolic", "27": "metabolic", "28": "mito", "29": "mito", "30": "gut",
+});
+
 const AXIS_DEFAULT_HINT = {
   metabolic: "先用 2 分鐘睇清你目前三高、血脂同代謝負荷嘅核心源頭。",
   dual: "先用 2 分鐘梳理長期用藥與日常代謝之間點樣安全配合。",
@@ -59,7 +69,6 @@ export const REELS_REGISTRY = Object.freeze([
 ]);
 
 const BY_ID = new Map(REELS_REGISTRY.map(entry => [entry.id.toLowerCase(), entry]));
-const BY_DAY = new Map(REELS_REGISTRY.filter(entry => entry.day).map(entry => [entry.day, entry]));
 
 export function resolveEntry(searchInput = "") {
   const params = searchInput instanceof URLSearchParams
@@ -70,6 +79,8 @@ export function resolveEntry(searchInput = "") {
   const axisParam = (params.get("axis") || "").trim().toLowerCase();
   const rawDay = (params.get("day") || "").trim();
   const dayParam = /^\d{1,2}$/.test(rawDay) ? rawDay.padStart(2, "0") : "";
+  const srcParam = (params.get("src") || "").trim().toLowerCase();
+  const entryParam = (params.get("entry") || "").trim();
 
   if (reelParam && BY_ID.has(reelParam)) {
     const entry = BY_ID.get(reelParam);
@@ -81,29 +92,36 @@ export function resolveEntry(searchInput = "") {
       title: entry.title,
       hookHint: entry.hookHint,
       sourceType: entry.id.startsWith("live") ? "live" : "reel",
+      src: srcParam,
+      entryId: entryParam,
     };
   }
 
-  const dayEntry = dayParam ? BY_DAY.get(dayParam) : null;
+  const hasLegacyDay = Boolean(dayParam && Object.hasOwn(LEGACY_DAY_TO_AXIS, dayParam));
   if (VALID_AXES.has(axisParam)) {
     return {
-      reelId: dayEntry ? dayEntry.id : "r01",
-      day: dayEntry ? dayEntry.day : "01",
+      reelId: hasLegacyDay ? `day${dayParam}` : "r01",
+      day: hasLegacyDay ? dayParam : "01",
       axis: axisParam,
-      title: dayEntry ? dayEntry.title : `自訂主軸（${axisParam}）`,
-      hookHint: dayEntry ? dayEntry.hookHint : AXIS_DEFAULT_HINT[axisParam],
-      sourceType: "axis",
+      title: hasLegacyDay ? `舊片入口 Day ${dayParam}` : `自訂主軸（${axisParam}）`,
+      hookHint: AXIS_DEFAULT_HINT[axisParam],
+      sourceType: hasLegacyDay ? "legacy" : "axis",
+      src: srcParam,
+      entryId: entryParam,
     };
   }
 
-  if (dayEntry) {
+  if (hasLegacyDay) {
+    const legacyAxis = LEGACY_DAY_TO_AXIS[dayParam];
     return {
-      reelId: dayEntry.id,
-      day: dayEntry.day,
-      axis: dayEntry.axis,
-      title: dayEntry.title,
-      hookHint: dayEntry.hookHint,
-      sourceType: "reel",
+      reelId: `day${dayParam}`,
+      day: dayParam,
+      axis: legacyAxis,
+      title: `舊片入口 Day ${dayParam}`,
+      hookHint: AXIS_DEFAULT_HINT[legacyAxis],
+      sourceType: "legacy",
+      src: srcParam,
+      entryId: entryParam,
     };
   }
 
@@ -115,5 +133,7 @@ export function resolveEntry(searchInput = "") {
     title: fallback.title,
     hookHint: fallback.hookHint,
     sourceType: "default",
+    src: srcParam,
+    entryId: entryParam,
   };
 }

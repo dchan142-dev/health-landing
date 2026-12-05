@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Health Decoder · 個人健康自測（V2 預覽原型）</title>
+  <link rel="stylesheet" href="/reels-quiz-v2/quiz-v2.css" />
+  <script type="module" src="/reels-quiz-v2/quiz-v2.mjs"></script>
+</head>
+<body class="theme-light">
+  <main class="stage-916">
+    <!-- Layer 0：底層全幅 9:16 影片（沿用 16 條原片；Q2–Q5 前端精準截尾去除「多選題」尾句） -->
+    <div class="video-layer" id="videoLayer">
+      <video id="duncanVideo" playsinline webkit-playsinline preload="auto"></video>
+    </div>
+
+    <!-- 頂部進度條與 Pre-production 預覽提示（?dev=1 顯示完整開發工具列） -->
+    <header class="hud-top">
+      <div class="proto-banner" id="protoBanner">
+        <span>🧪 Pre-production V2 原型（資料僅存本機）</span>
+        <button type="button" class="proto-close" data-click="dismissProtoBanner" aria-label="隱藏提示">✕</button>
+      </div>
+      <div class="hud-row">
+        <div class="hud-group">
+          <button type="button" class="hud-pill" id="themeBtn" data-click="toggleTheme">白底／深色</button>
+          <label for="localVideoInput" class="hud-pill" title="選取電腦入面 16 條 MP4 實測">📂 MP4</label>
+          <input type="file" id="localVideoInput" accept="video/*" multiple style="display:none" data-change="loadLocalVideos" data-pass="files" />
+          <button type="button" class="hud-pill" id="mockLogBtn" data-click="toggleMockLog">📋 日誌</button>
+        </div>
+        <div class="hud-group">
+          <select class="hud-pill hud-select" aria-label="切換 Reel 入口" id="reelJumpSel" data-change="switchReel" data-pass="value" title="切換 Reel / Live 入口"></select>
+          <select class="hud-pill hud-select" aria-label="切換入口軸" id="axisJumpSel" data-change="switchAxis" data-pass="value" title="切換入口軸">
+            <option value="metabolic">三高糖脂</option>
+            <option value="mito">線粒體肌力</option>
+            <option value="gut">心腸發炎</option>
+            <option value="dual">雙軌用藥</option>
+          </select>
+          <select class="hud-pill hud-select" aria-label="快速跳頁" id="quickJumpSel" data-change="quickJump" data-pass="value" title="快速跳頁">
+            <option value="welcome">歡迎片</option>
+            <option value="q1">Q1 主軸單選</option>
+            <option value="q2">Q2 三高(4)</option>
+            <option value="q3">Q3 肌力(4)</option>
+            <option value="q4">Q4 腸胃(3)</option>
+            <option value="q5">Q5 用藥(3)</option>
+            <option value="q6">Q6 紅旗(3)</option>
+            <option value="safety_stop">紅旗攔截</option>
+            <option value="q7">Q7 首要目標</option>
+            <option value="review">覆核確認</option>
+            <option value="checkout">解鎖+共識</option>
+            <option value="report1">4軸報告</option>
+            <option value="offline_flow">6步流程</option>
+            <option value="booking">會面地區預約</option>
+            <option value="booking_done">預約確認</option>
+            <option value="post_whatsapp">發訊後選項</option>
+          </select>
+        </div>
+      </div>
+      <div class="prog-track" id="progTrack" role="progressbar" aria-label="問卷進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5">
+        <div class="prog-fill" id="progFill"></div>
+      </div>
+    </header>
+
+    <!-- 階段 1：強制播片態（畫面中央淨空建立個人 IP 信任；推進掣於有效片尾才浮現） -->
+    <section class="video-only-controls" id="videoControls">
+      <button type="button" class="start-play-btn hide" id="startPlayBtn" data-click="manualStartVideo" data-pass="event">▶ 開始播放</button>
+      <p id="entryHint" class="entry-hint" hidden></p>
+      <p id="videoStatus" class="video-status" role="status" hidden></p>
+      <div class="skip-video-bar">
+        <button type="button" class="mute-video-btn" id="muteVideoBtn" data-click="toggleMuteVideo" data-pass="event">🔊 有聲</button>
+        <button type="button" class="speed-video-btn" id="speedVideoBtn" data-click="cyclePlaybackRate" data-pass="event">語速：正常</button>
+        <button type="button" class="replay-video-btn" data-click="replayCurrentVideo" data-pass="event">↺ 重播</button>
+        <button type="button" class="skip-video-btn delayed-hide" id="skipVideoBtn" data-click="enterPanelPhase">開始進行自測 →</button>
+      </div>
+    </section>
+
+    <!-- 階段 2：高對比銀髮友善毛玻璃面板（背後為模糊動態影片） -->
+    <section class="glass-panel hidden-phase" id="glassPanel">
+      <div class="panel-header">
+        <span class="step-badge" id="stepBadge">問題 1 / 7</span>
+        <h1 class="panel-title" id="panelTitle"></h1>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+      <div class="panel-footer" id="panelFooter"></div>
+    </section>
+
+    <!-- ?dev=1 模擬漏斗與提交日誌抽屜 -->
+    <aside class="mock-log-drawer" id="mockLogDrawer" hidden>
+      <div class="mock-log-head">
+        <strong>🧪 本機模擬日誌（不寫入正式 DB）</strong>
+        <button type="button" class="proto-close" data-click="toggleMockLog" aria-label="關閉日誌">✕</button>
+      </div>
+      <div class="mock-log-body" id="mockLogBody"></div>
+    </aside>
+  </main>
+</body>
+</html>

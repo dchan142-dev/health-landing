@@ -18,10 +18,10 @@ function mountQuiz(search = "?reel=r10&dev=1") {
 }
 
 test("getEffectiveDuration trims Q2-Q5 clips and leaves Q6 untouched", () => {
-  assert.equal(getEffectiveDuration("03-q2-metabolic", 9.0), 4.3);
-  assert.equal(getEffectiveDuration("04-q3-mito", 8.8), 7.1);
-  assert.equal(getEffectiveDuration("05-q4-gut", 8.7), 6.7);
-  assert.equal(getEffectiveDuration("06-q5-meds", 9.0), 7.4);
+  assert.equal(getEffectiveDuration("03-q2-metabolic", 9.0), 4.7);
+  assert.equal(getEffectiveDuration("04-q3-mito", 8.8), 7.5);
+  assert.equal(getEffectiveDuration("05-q4-gut", 8.7), 7.1);
+  assert.equal(getEffectiveDuration("06-q5-meds", 9.0), 7.8);
   assert.equal(getEffectiveDuration("07-q6-safety", 9.5), 9.5);
   assert.equal(getEffectiveDuration("03-q2-metabolic", 3.0), 3.0);
 });
@@ -120,9 +120,9 @@ test("trimmed clip timeupdate pauses at clipEndSec, ignores seeking, and preserv
   assert.equal(pauseCalls, 0);
   assert.equal(document.getElementById("skipVideoBtn").classList.contains("delayed-hide"), true);
 
-  // Normal playback reaching 4.3s pauses cleanly and auto-reveals clear-video Yes/No dock
+  // Normal playback reaching 4.7s pauses cleanly and auto-reveals clear-video Yes/No dock
   Object.defineProperty(video, "seeking", { configurable: true, value: false });
-  video.currentTime = 4.3;
+  video.currentTime = 4.7;
   video.dispatchEvent(new window.Event("timeupdate"));
   assert.ok(pauseCalls >= 1);
   assert.equal(app.state.phase, "panel");

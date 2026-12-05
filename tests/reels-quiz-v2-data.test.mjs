@@ -10,10 +10,10 @@ test("Q2-Q6 has exactly 17 high-signal Yes/No items and correct clip trim points
     Object.entries(YES_NO_GROUPS).map(([k, g]) => [k, g.items.length]),
   );
   assert.deepEqual(counts, { q2: 4, q3: 4, q4: 3, q5: 3, q6: 3 });
-  assert.equal(CLIP_TRIM_SECONDS["03-q2-metabolic"], 4.3);
-  assert.equal(CLIP_TRIM_SECONDS["04-q3-mito"], 7.1);
-  assert.equal(CLIP_TRIM_SECONDS["05-q4-gut"], 6.7);
-  assert.equal(CLIP_TRIM_SECONDS["06-q5-meds"], 7.4);
+  assert.equal(CLIP_TRIM_SECONDS["03-q2-metabolic"], 4.7);
+  assert.equal(CLIP_TRIM_SECONDS["04-q3-mito"], 7.5);
+  assert.equal(CLIP_TRIM_SECONDS["05-q4-gut"], 7.1);
+  assert.equal(CLIP_TRIM_SECONDS["06-q5-meds"], 7.8);
   assert.equal(CLIP_TRIM_SECONDS["07-q6-safety"], undefined);
   assert.deepEqual(DISTRICTS, ["灣仔", "荃灣", "屯門", "觀塘"]);
   assert.equal(Q7_GOAL.opts.length, 5);

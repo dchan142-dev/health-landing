@@ -228,6 +228,8 @@ body.dev-mode .hud-row { display: flex; }
 }
 .video-only-controls.hidden-phase {
   opacity: 0;
+  visibility: hidden;
+  transition: none;
   pointer-events: none !important;
 }
 .entry-hint {

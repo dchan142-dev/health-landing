@@ -239,10 +239,15 @@ export function initQuizV2(win = window) {
     return "繼續下一步 →";
   }
 
-  function revealVideoCta() {
-    if (state.phase === "video" && skipVideoBtn) {
-      skipVideoBtn.classList.remove("delayed-hide");
-    }
+  function isAutoRevealStep(step) {
+    return step === "q1" || step === "q7" || Boolean(YES_NO_GROUPS[step]);
+  }
+
+  function revealVideoCta(force = false) {
+    if (state.phase !== "video" || !skipVideoBtn) return;
+    // Q1–Q7 播完會自動彈出作答卡，正常播片尾段唔再閃出「開始答題」掣，避免底部按鈕跳行同重疊
+    if (!force && isAutoRevealStep(state.step)) return;
+    skipVideoBtn.classList.remove("delayed-hide");
   }
 
   function resetVideoCtaGuard() {
@@ -1130,7 +1135,7 @@ export function initQuizV2(win = window) {
       videoStatus.textContent = "暫時未能載入影片，你可以直接按下方按鈕繼續自測。";
       videoStatus.hidden = false;
     }
-    revealVideoCta();
+    revealVideoCta(true);
   });
 
   const actions = {

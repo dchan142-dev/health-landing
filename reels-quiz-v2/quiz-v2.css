@@ -115,12 +115,17 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 20%;
+  object-position: center 15%;
   border: 0;
   display: block;
   filter: blur(0px) saturate(1) brightness(1);
   transform: scale(1);
-  transition: filter 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: filter 0.35s ease, transform 0.35s ease, object-position 0.35s ease;
+}
+.video-layer.dock-framing video {
+  object-position: center 4%;
+  filter: none;
+  transform: scale(1);
 }
 .video-layer.blurred video {
   filter: var(--video-blur-filter);
@@ -302,7 +307,7 @@ body.dev-mode .hud-row { display: flex; }
 }
 .start-play-btn.hide { display: none !important; }
 
-/* 階段 2：高對比毛玻璃作答面板 */
+/* 階段 2：高對比毛玻璃作答面板（完整頁用於覆核／表單／報告／預約） */
 .glass-panel {
   position: relative;
   flex: 1;
@@ -322,8 +327,180 @@ body.dev-mode .hud-row { display: flex; }
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.34);
   opacity: 1;
   transform: translateY(0) scale(1);
-  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   overflow: hidden;
+}
+/* V2 核心差異：底部浮層 Dock 模式（Q2–Q6 逐句 有/冇 直接疊在清晰影片下方，絕不遮擋人臉、不模糊影片） */
+.glass-panel.dock-mode {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  flex: none;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(
+    to top,
+    rgba(4, 18, 20, 0.96) 0%,
+    rgba(4, 18, 20, 0.88) 72%,
+    rgba(4, 18, 20, 0.42) 92%,
+    rgba(4, 18, 20, 0) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  padding: 28px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  gap: 10px;
+}
+.glass-panel.dock-mode .panel-header {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.glass-panel.dock-mode .step-badge {
+  background: rgba(20, 184, 166, 0.24);
+  color: #99F6E4;
+  border: 1px solid rgba(153, 246, 228, 0.38);
+  font-size: 13.5px;
+  padding: 3px 10px;
+}
+.glass-panel.dock-mode .panel-title {
+  display: none;
+}
+.glass-panel.dock-mode .panel-body {
+  overflow: visible;
+  padding-right: 0;
+  gap: 0;
+}
+.glass-panel.dock-mode .yn-stage {
+  flex: none;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 0;
+}
+.glass-panel.dock-mode .yn-counter {
+  color: #5EEAD4;
+  font-size: 14.5px;
+}
+.glass-panel.dock-mode .yn-dot {
+  background: rgba(255, 255, 255, 0.28);
+}
+.glass-panel.dock-mode .yn-dot.done {
+  background: #2DD4BF;
+  opacity: 0.65;
+}
+.glass-panel.dock-mode .yn-dot.current {
+  background: #2DD4BF;
+}
+.glass-panel.dock-mode .yn-card {
+  background: rgba(8, 32, 36, 0.78);
+  border: 1.5px solid rgba(153, 246, 228, 0.38);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+.glass-panel.dock-mode .yn-question {
+  color: #FFFFFF;
+  font-size: 21px;
+  line-height: 1.42;
+}
+.glass-panel.dock-mode .yn-btn {
+  min-height: 70px;
+  border-radius: 16px;
+  font-size: 24px;
+}
+.glass-panel.dock-mode .yn-btn-yes {
+  background: #14B8A6;
+  color: #042F2E;
+  border-color: #5EEAD4;
+  box-shadow: 0 8px 22px rgba(20, 184, 166, 0.38);
+}
+.glass-panel.dock-mode .yn-btn-no {
+  background: rgba(255, 255, 255, 0.14);
+  color: #F8FAFC;
+  border-color: rgba(255, 255, 255, 0.38);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.glass-panel.dock-mode .btn-secondary {
+  min-height: 38px;
+  background: rgba(255, 255, 255, 0.10);
+  color: #CBD5E1;
+  border-color: rgba(255, 255, 255, 0.22);
+  font-size: 14px;
+}
+/* Q1 / Q7 精簡底部浮層（上半部保留清晰人臉，下半部精簡大字單選） */
+.glass-panel.sheet-mode {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  max-height: 62%;
+  flex: none;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(
+    to top,
+    rgba(4, 18, 20, 0.96) 0%,
+    rgba(4, 18, 20, 0.90) 78%,
+    rgba(4, 18, 20, 0.45) 94%,
+    rgba(4, 18, 20, 0) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  padding: 26px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  gap: 8px;
+}
+.glass-panel.sheet-mode .step-badge {
+  background: rgba(20, 184, 166, 0.24);
+  color: #99F6E4;
+  border: 1px solid rgba(153, 246, 228, 0.38);
+  font-size: 13px;
+  padding: 3px 10px;
+}
+.glass-panel.sheet-mode .panel-title {
+  color: #FFFFFF;
+  font-size: 18px;
+  line-height: 1.32;
+}
+.glass-panel.sheet-mode .opt-stack {
+  gap: 7px;
+}
+.glass-panel.sheet-mode .opt-btn {
+  min-height: 46px;
+  background: rgba(8, 32, 36, 0.80);
+  color: #FFFFFF;
+  border: 1.5px solid rgba(153, 246, 228, 0.34);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 16.5px;
+  padding: 8px 13px;
+  border-radius: 14px;
+}
+.glass-panel.sheet-mode .opt-btn.selected {
+  background: rgba(20, 184, 166, 0.34);
+  border-color: #5EEAD4;
+  color: #FFFFFF;
+}
+.glass-panel.sheet-mode .opt-btn.muted-opt {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #E2E8F0;
+}
+.glass-panel.sheet-mode .btn-secondary {
+  min-height: 38px;
+  background: rgba(255, 255, 255, 0.10);
+  color: #CBD5E1;
+  border-color: rgba(255, 255, 255, 0.22);
+  font-size: 14px;
 }
 .glass-panel.hidden-phase {
   opacity: 0;

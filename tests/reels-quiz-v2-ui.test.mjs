@@ -120,12 +120,20 @@ test("trimmed clip timeupdate pauses at clipEndSec, ignores seeking, and preserv
   assert.equal(pauseCalls, 0);
   assert.equal(document.getElementById("skipVideoBtn").classList.contains("delayed-hide"), true);
 
-  // Normal playback reaching 4.3s pauses cleanly and reveals CTA
+  // Normal playback reaching 4.3s pauses cleanly and auto-reveals clear-video Yes/No dock
   Object.defineProperty(video, "seeking", { configurable: true, value: false });
   video.currentTime = 4.3;
   video.dispatchEvent(new window.Event("timeupdate"));
-  assert.equal(pauseCalls, 1);
-  assert.equal(document.getElementById("skipVideoBtn").classList.contains("delayed-hide"), false);
+  assert.ok(pauseCalls >= 1);
+  assert.equal(app.state.phase, "panel");
+  assert.equal(document.getElementById("glassPanel").classList.contains("dock-mode"), true);
+  assert.equal(document.getElementById("videoLayer").classList.contains("dock-framing"), true);
+  assert.equal(document.getElementById("videoLayer").classList.contains("blurred"), false);
+
+  // Q1 uses sheet-mode over clear unblurred video
+  app.goStep("q1", "panel");
+  assert.equal(document.getElementById("glassPanel").classList.contains("sheet-mode"), true);
+  assert.equal(document.getElementById("videoLayer").classList.contains("blurred"), false);
 });
 
 test("sessionStorage restore enforces safety_stop on red flags and preserves editingFromReview", () => {

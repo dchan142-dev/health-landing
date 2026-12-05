@@ -258,6 +258,10 @@ export function initQuizV2(win = window) {
     revealVideoCta();
     if (state.step === "welcome") track("welcome_video_done");
     if (state.step === "q1") track("q1_video_done");
+    // Q1–Q7：播完該段講解後，不模糊影片、不需額外點擊，自動喺清晰畫面下方浮出作答浮層
+    if (state.step === "q1" || state.step === "q7" || YES_NO_GROUPS[state.step]) {
+      enterPanelPhase();
+    }
   }
 
   function syncMuteUI() {
@@ -318,9 +322,15 @@ export function initQuizV2(win = window) {
 
   function applyPhaseUI() {
     const isVideo = state.phase === "video";
-    videoLayerEl?.classList.toggle("blurred", !isVideo);
+    const isDockYesNo = !isVideo && Boolean(YES_NO_GROUPS[state.step]);
+    const isSheetSingle = !isVideo && (state.step === "q1" || state.step === "q7");
+    const isOverlayOnClearVideo = isDockYesNo || isSheetSingle;
+    videoLayerEl?.classList.toggle("blurred", !isVideo && !isOverlayOnClearVideo);
+    videoLayerEl?.classList.toggle("dock-framing", isOverlayOnClearVideo);
     videoControlsEl?.classList.toggle("hidden-phase", !isVideo);
     glassPanelEl?.classList.toggle("hidden-phase", isVideo);
+    glassPanelEl?.classList.toggle("dock-mode", isDockYesNo);
+    glassPanelEl?.classList.toggle("sheet-mode", isSheetSingle);
     if (videoControlsEl) videoControlsEl.inert = !isVideo;
     if (glassPanelEl) glassPanelEl.inert = isVideo;
     if (entryHintEl) {
@@ -392,12 +402,16 @@ export function initQuizV2(win = window) {
           </div>
         </div>
       `;
-      footer.innerHTML = `
-        <div class="footer-row-2">
-          <button type="button" class="btn-secondary" data-click="prevYesNoItem">← ${idx > 0 ? "改返上一句" : "重溫這段影片"}</button>
-          <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重播講解</button>
-        </div>
-      `;
+      footer.innerHTML = idx > 0
+        ? `
+          <div class="footer-row-2">
+            <button type="button" class="btn-secondary" data-click="prevYesNoItem">← 改返上一句</button>
+            <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重播講解</button>
+          </div>
+        `
+        : `
+          <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重播這段講解</button>
+        `;
       return;
     }
 
@@ -747,6 +761,9 @@ export function initQuizV2(win = window) {
     if (effectivePhase === "video") {
       resetVideoCtaGuard();
       loadClipFile(clipKey, true);
+    } else if (YES_NO_GROUPS[step] || step === "q1" || step === "q7") {
+      loadClipFile(clipKey, false);
+      videoEl?.pause?.();
     } else {
       loadClipFile(clipKey, false);
       playBlurredBackgroundLoop();
@@ -760,7 +777,11 @@ export function initQuizV2(win = window) {
     }
     state.phase = "panel";
     saveTabState();
-    playBlurredBackgroundLoop();
+    if (YES_NO_GROUPS[state.step] || state.step === "q1" || state.step === "q7") {
+      videoEl?.pause?.();
+    } else {
+      playBlurredBackgroundLoop();
+    }
     applyPhaseUI();
     renderPanel();
   }

@@ -87,7 +87,7 @@ test("public submission persists the server-calculated result and keeps sensitiv
   assert.equal(saved.user.email, payload.user.email);
   assert.equal(saved.user.marketingConsent, true);
   assert.equal(saved.top_axis, "metabolic");
-  assert.deepEqual(saved.ratios, { metabolic: 55, mito: 18, gut: 18, dual: 9 });
+  assert.deepEqual(saved.ratios, { metabolic: 50, mito: 17, gut: 17, dual: 16 });
   assert.equal(saved.bmi.bmi, 23.9);
   assert.equal(saved.booking, null);
   assert.equal(Object.hasOwn(saved, "submission_token"), false);

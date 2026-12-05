@@ -6,6 +6,38 @@ export const DAY_TO_AXIS = {
   "21":"mito","22":"metabolic","23":"gut","24":"mito","25":"dual",
   "26":"metabolic","27":"metabolic","28":"mito","29":"mito","30":"gut"
 };
+
+// 新 30 條 Reels（r01–r30）、Live 精華（live01–live09）及七大徵狀承接入口（s_*）
+export const REEL_TO_AXIS = Object.freeze({
+  r01:"metabolic", r02:"metabolic", r03:"metabolic", r04:"metabolic", r05:"metabolic",
+  r06:"metabolic", r07:"metabolic", r08:"metabolic", r09:"metabolic",
+  r10:"dual", r11:"dual", r12:"dual", r13:"dual", r14:"dual", r15:"dual", r16:"dual",
+  r17:"mito", r18:"mito", r19:"mito", r20:"mito", r21:"mito", r22:"mito", r23:"mito", r24:"mito",
+  r25:"mito", r26:"mito", r27:"mito", r28:"mito", r29:"mito", r30:"mito",
+  live01:"metabolic", live02:"metabolic", live03:"dual", live04:"mito", live05:"mito",
+  live06:"gut", live07:"metabolic", live08:"dual", live09:"mito",
+  s_foodcoma:"metabolic", s_numbness:"metabolic",
+  s_cramps:"mito", s_sarcopenia:"mito", s_diasthenia:"mito", s_nocturia:"mito", s_awakening:"mito",
+});
+
+export function resolveQuizEntry(params) {
+  const get = key => (typeof params?.get === "function" ? params.get(key) : "") || "";
+  const rawDay = get("day").trim();
+  const dayParam = /^\d{1,2}$/.test(rawDay) ? rawDay.padStart(2, "0") : "";
+  const reelParam = get("reel").trim().toLowerCase();
+  const axisParam = get("axis").trim().toLowerCase();
+
+  let day = Object.hasOwn(DAY_TO_AXIS, dayParam) ? dayParam : "01";
+  if (!Object.hasOwn(DAY_TO_AXIS, dayParam) && /^r(\d{2})$/.test(reelParam)) {
+    const num = reelParam.slice(1);
+    if (Object.hasOwn(DAY_TO_AXIS, num)) day = num;
+  }
+
+  let axis = DAY_TO_AXIS[day];
+  if (Object.hasOwn(REEL_TO_AXIS, reelParam)) axis = REEL_TO_AXIS[reelParam];
+  if (Object.hasOwn(AXES_META, axisParam)) axis = axisParam;
+  return { day, axis, reel: Object.hasOwn(REEL_TO_AXIS, reelParam) ? reelParam : "" };
+}
 export const AXES_META = {
   metabolic: {
     id: "metabolic", name: "三高糖脂代謝軸", color: "#0D9488", clip: "02a-q1-metabolic",
@@ -139,14 +171,18 @@ export const QUESTIONS = {
 };
 
 export function evaluateAxes(axis, answers) {
-  const sc = { metabolic: 2, mito: 2, gut: 2, dual: 1 };
-  sc[axis] = (sc[axis] || 0) + 4;
-  if (answers.q1 && answers.q1 !== "唔肯定") sc[axis] += 3;
-  (answers.q2 || []).forEach(v => { if (v !== "以上皆無" && v !== "唔肯定") sc.metabolic += 2; });
-  (answers.q3 || []).forEach(v => { if (v !== "以上皆無" && v !== "唔肯定") sc.mito += 2; });
-  (answers.q4 || []).forEach(v => { if (v !== "以上皆無" && v !== "唔肯定") sc.gut += 2; });
+  const safeAxis = Object.hasOwn(AXES_META, axis) ? axis : "metabolic";
+  // 四軸統一起始底分 1，入口偏置降為 +2（Q1 有效作答 +2），避免入口壓死真實症狀
+  const sc = { metabolic: 1, mito: 1, gut: 1, dual: 1 };
+  sc[safeAxis] += 2;
+  if (answers.q1 && answers.q1 !== "唔肯定") sc[safeAxis] += 2;
+
+  let confirmedCount = 0;
+  (answers.q2 || []).forEach(v => { if (v !== "以上皆無" && v !== "唔肯定") { sc.metabolic += 2; confirmedCount += 1; } });
+  (answers.q3 || []).forEach(v => { if (v !== "以上皆無" && v !== "唔肯定") { sc.mito += 2; confirmedCount += 1; } });
+  (answers.q4 || []).forEach(v => { if (v !== "以上皆無" && v !== "唔肯定") { sc.gut += 2; confirmedCount += 1; } });
   (answers.q5 || []).forEach(v => {
-    if (v !== "沒有食長期處方西藥" && v !== "唔清楚藥名") sc.dual += 2;
+    if (v !== "沒有食長期處方西藥" && v !== "唔清楚藥名") { sc.dual += 2; confirmedCount += 1; }
     if (v === "降血壓藥" || v === "降血糖藥／胰島素針") sc.metabolic += 1;
     if (v === "降膽固醇藥（他汀類等）") sc.mito += 1;
     if (v === "長期胃藥（抑制胃酸）") sc.gut += 1;
@@ -157,7 +193,14 @@ export function evaluateAxes(axis, answers) {
   keys.slice(0, 3).forEach(k => { ratios[k] = Math.round((sc[k] / total) * 100); acc += ratios[k]; });
   ratios.dual = Math.max(0, 100 - acc);
   const sortedIds = [...keys].sort((a, b) => ratios[b] - ratios[a]);
-  return { winnerId: sortedIds[0], winner: AXES_META[sortedIds[0]], ratios, sortedIds };
+  return {
+    winnerId: sortedIds[0],
+    winner: AXES_META[sortedIds[0]],
+    ratios,
+    sortedIds,
+    confirmedCount,
+    isLowSignal: confirmedCount === 0,
+  };
 }
 
 export function computeBMI(heightCm, weightKg) {

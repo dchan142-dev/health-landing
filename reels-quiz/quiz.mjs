@@ -1,24 +1,21 @@
 import {
   AGE_RANGES, AXES_META, DAY_TO_AXIS, GENDERS, OFFLINE_STEPS, QUESTIONS,
-  STORES, buildBookingDates, computeBMI, evaluateAxes, hasRedFlags,
+  STORES, buildBookingDates, computeBMI, evaluateAxes, hasRedFlags, resolveQuizEntry,
 } from "./quiz-data.mjs";
 import { createFunnelTracker } from "./funnel.mjs";
 
 const MEDIA_ROOT = "/demo/reels-quiz/media/";
 const STORAGE_TTL_MS = 48 * 60 * 60 * 1000;
 const params = new URLSearchParams(location.search);
-const dayParam = (params.get("day") || "").padStart(2, "0");
-const day = Object.hasOwn(DAY_TO_AXIS, dayParam) ? dayParam : "01";
-const axisParam = params.get("axis");
-const axis = Object.hasOwn(AXES_META, axisParam) ? axisParam : DAY_TO_AXIS[day];
+const { day, axis, reel } = resolveQuizEntry(params);
 const devMode = params.get("dev") === "1";
-const storageKey = `hd_reels_v3:${day}:${axis}${devMode ? ":dev" : ""}`;
+const storageKey = `hd_reels_v3:${reel || day}:${axis}${devMode ? ":dev" : ""}`;
 const trackFunnel = createFunnelTracker({ day, axis, params, devMode });
 trackFunnel("page_view");
 const reportSteps = new Set(["report1", "offline_flow", "booking", "booking_done", "post_whatsapp"]);
 const savedSteps = new Set(["welcome", "q1", ...Object.keys(QUESTIONS), "safety_stop", "review", "checkout", ...reportSteps]);
 const emptyAnswers = { q1: "", q2: [], q3: [], q4: [], q5: [], q6: [], q7: "" };
-const emptyUser = { name: "", phone: "", email: "", ageRange: "", gender: "", heightCm: "", weightKg: "", marketingConsent: false };
+const emptyUser = { name: "", phone: "", email: "", ageRange: "", gender: "", heightCm: "", weightKg: "", marketingConsent: false, meetingConsent: false };
 const firstDate = buildBookingDates()[0];
 const state = window.state = {
   submissionId: crypto.randomUUID(),
@@ -362,6 +359,7 @@ function syncUserFieldsFromDOM() {
   if (hEl) window.state.user.heightCm = hEl.value;
   if (wEl) state.user.weightKg = wEl.value;
   state.user.marketingConsent = document.getElementById("inpMarketing")?.checked ?? false;
+  state.user.meetingConsent = document.getElementById("inpMeetingConsent")?.checked ?? state.user.meetingConsent;
 }
 function getUnlockErrors() {
   const u = window.state.user;
@@ -375,6 +373,7 @@ function getUnlockErrors() {
   if (!String(u.heightCm || "").trim() || !isFinite(h) || h < 130 || h > 210) errs.push("身高（130–210 cm）");
   const w = Number(u.weightKg);
   if (!String(u.weightKg || "").trim() || !isFinite(w) || w < 30 || w > 180) errs.push("體重（30–180 kg）");
+  if (!u.meetingConsent) errs.push("勾選確認「詳細方案需線下見面了解後先會制定」");
   return errs;
 }
 function canUnlock() {
@@ -388,13 +387,14 @@ async function sendRecordToBackend(eventType, button) {
   const st = state;
   const ev = evaluateAxes(st.axis, st.answers);
   const triage = eventType === "triage_aborted_level1";
+  const { meetingConsent: _meetingConsent, ...userPayload } = st.user;
   const payload = {
     submission_id: st.submissionId,
     submission_token: st.submissionToken,
     submitted_at: new Date().toISOString(),
     event_type: eventType,
     user: triage ? null : {
-      ...st.user, name: st.user.name.trim(), phone: st.user.phone.trim(), email: st.user.email.trim(),
+      ...userPayload, name: st.user.name.trim(), phone: st.user.phone.trim(), email: st.user.email.trim(),
     },
     day_entry: st.day,
     axis_entry: st.axis,
@@ -687,6 +687,10 @@ window.renderStage = function() {
           <input class="inp-field" style="padding:8px 10px; font-size:15.5px;" id="inpWeight" min="30" max="180" step="any" type="number" inputmode="decimal" placeholder="如 65" value="${escapeHtml(st.user.weightKg)}" data-input="onUserFieldInput" data-change="onUserFieldInput" />
         </div>
       </div>
+      <label class="privacy-option" style="background:var(--warn-bg); border:1.5px solid var(--warn-border); border-radius:11px; padding:7px 9px; color:var(--warn-text); font-weight:800;">
+        <input id="inpMeetingConsent" type="checkbox" ${st.user.meetingConsent ? "checked" : ""} data-change="onUserFieldInput" />
+        <span>我明白網上自測只作初步梳理，詳細個人方案需與 Duncan 線下見面了解後先會制定。*</span>
+      </label>
       <label class="privacy-option"><input id="inpMarketing" type="checkbox" ${st.user.marketingConsent ? "checked" : ""} data-change="onUserFieldInput" />我願意收取 Health Decoder 嘅健康資訊同活動電郵。</label>
       <div class="warn-box" id="bodyWarnBox" role="status" style="${getBodyInputWarning() ? '' : 'display:none;'} padding:6px 10px; font-size:13px;">
         ⚠️ ${escapeHtml(getBodyInputWarning())}
@@ -703,11 +707,11 @@ window.renderStage = function() {
   const win = ev.winner;
   if (s === "report1") {
     badge.textContent = "專屬 4 軸分析報告";
-    title.textContent = `主要火頭：${win.name}`;
+    title.textContent = ev.isLowSignal ? "暫未見明顯高負荷訊號" : `主要火頭：${win.name}`;
     const barsHtml = ev.sortedIds.map(cid => {
       const c = AXES_META[cid];
       const pct = ev.ratios[cid];
-      const isWin = cid === ev.winnerId;
+      const isWin = !ev.isLowSignal && cid === ev.winnerId;
       return `
         <div class="ratio-card ${isWin ? 'top-winner' : ''}">
           <div class="ratio-head">
@@ -730,10 +734,13 @@ window.renderStage = function() {
         <div style="font-size:13.5px; line-height:1.38; color:var(--ink-sub);">${bmiInfo.risk}</div>
       </div>
     ` : "";
+    const summaryText = ev.isLowSignal
+      ? "你今次未有勾選明顯高負荷症狀，現階段屬於日常預防與保養觀察期；如希望了解深層體質數據或為屋企人梳理，仍可預約線下交流。"
+      : win.why;
     body.innerHTML = `
       <p class="report-note">以下比例按自測答案及題目權重計算，供健康交流參考。</p>
       <div class="ratio-stack">${barsHtml}</div>
-      <div class="info-box" style="font-size:15px; padding:9px 12px;">${win.why}</div>
+      <div class="info-box" style="font-size:15px; padding:9px 12px;">${summaryText}</div>
       ${bmiHtml}
       <div class="warn-box" style="padding:8px 11px; font-size:13.5px;">
         🎁 想領取【完整問卷分析報告 PDF 版】留底保存？記得完成預約流程，以獲取領取 PDF 報告的方法。

@@ -1,0 +1,1149 @@
+import { REELS_REGISTRY, resolveEntry } from "./reels-registry.mjs";
+import {
+  AGE_RANGES, AXES_META, CLIP_TRIM_SECONDS, DISTRICTS, GENDERS, OFFLINE_STEPS,
+  Q7_GOAL, YES_NO_GROUPS, buildBookingDates, computeBMI, evaluateAxesV2, hasRedFlagsV2,
+} from "./quiz-v2-data.mjs";
+
+const MEDIA_ROOT = "/demo/reels-quiz/media/";
+const STORAGE_TTL_MS = 48 * 60 * 60 * 1000;
+const STEP_ORDER = ["welcome", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "review", "checkout", "report1", "offline_flow", "booking", "booking_done", "post_whatsapp"];
+const YES_NO_KEYS = ["q2", "q3", "q4", "q5", "q6"];
+const REPORT_STEPS = new Set(["report1", "offline_flow", "booking", "booking_done", "post_whatsapp"]);
+const SAVED_STEPS = new Set([...STEP_ORDER, "safety_stop"]);
+const NO_VIDEO_STEPS = new Set(["checkout", "booking_done", "post_whatsapp"]);
+
+const STEP_PROGRESS = {
+  welcome: 6, q1: 16, q2: 28, q3: 42, q4: 56, q5: 68, q6: 78,
+  safety_stop: 82, q7: 86, review: 92, checkout: 96,
+  report1: 100, offline_flow: 100, booking: 100, booking_done: 100, post_whatsapp: 100,
+};
+
+export function getEffectiveDuration(clipKey, rawDuration) {
+  const trim = CLIP_TRIM_SECONDS[clipKey];
+  if (!Number.isFinite(rawDuration) || rawDuration <= 0) {
+    return Number.isFinite(trim) ? trim : 0;
+  }
+  return Number.isFinite(trim) ? Math.min(rawDuration, trim) : rawDuration;
+}
+
+export function createMockTracker() {
+  const seen = new Set();
+  const logs = [];
+  return {
+    track(event, meta = {}) {
+      if (seen.has(event)) return;
+      seen.add(event);
+      logs.push({ ts: new Date().toISOString(), type: "funnel", event, ...meta });
+    },
+    recordSubmission(eventType, payload) {
+      logs.push({ ts: new Date().toISOString(), type: "mock_submit", eventType, payload });
+    },
+    getLogs() {
+      return logs.slice();
+    },
+  };
+}
+
+function escapeHtml(value) {
+  const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return String(value ?? "").replace(/[&<>"']/g, char => escapes[char]);
+}
+
+function isValidEmail(v) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
+}
+
+function isValidPhone(v) {
+  const digits = String(v || "").replace(/[\s\-+()]/g, "");
+  return /^\d{8,15}$/.test(digits);
+}
+
+export function initQuizV2(win = window) {
+  const doc = win.document;
+  const params = new URLSearchParams(win.location.search);
+  const entry = resolveEntry(params);
+  const devMode = params.get("dev") === "1";
+  const storageKey = `hd_reels_v2_proto:${entry.reelId}:${entry.axis}${devMode ? ":dev" : ""}`;
+  const tracker = createMockTracker();
+
+  const firstDate = buildBookingDates()[0];
+  const emptyUser = {
+    name: "", phone: "", email: "", ageRange: "", gender: "",
+    heightCm: "", weightKg: "", marketingConsent: false, meetingConsent: false,
+  };
+  const state = {
+    submissionId: win.crypto?.randomUUID?.() || `proto-${Date.now()}`,
+    reelId: entry.reelId,
+    day: entry.day,
+    axis: entry.axis,
+    entryTitle: entry.title,
+    hookHint: entry.hookHint,
+    sourceType: entry.sourceType,
+    step: "welcome",
+    phase: "video",
+    ynIndex: 0,
+    editingFromReview: false,
+    paidLocked: false,
+    currentClipKey: "",
+    localVideos: {},
+    answers: { q1: "", yesNo: {}, q7: "" },
+    user: { ...emptyUser },
+    booking: {
+      loc: DISTRICTS[0],
+      date: firstDate.iso,
+      weekday: firstDate.weekday,
+      dateLabel: firstDate.label,
+      time: firstDate.slots[0],
+    },
+    unmuted: true,
+    rate: 1,
+  };
+
+  if (devMode) doc.body.classList.add("dev-mode");
+
+  const videoEl = doc.getElementById("duncanVideo");
+  const videoLayerEl = doc.getElementById("videoLayer");
+  const videoControlsEl = doc.getElementById("videoControls");
+  const glassPanelEl = doc.getElementById("glassPanel");
+  const startPlayBtn = doc.getElementById("startPlayBtn");
+  const skipVideoBtn = doc.getElementById("skipVideoBtn");
+  const muteVideoBtn = doc.getElementById("muteVideoBtn");
+  const speedVideoBtn = doc.getElementById("speedVideoBtn");
+  const videoStatus = doc.getElementById("videoStatus");
+  const entryHintEl = doc.getElementById("entryHint");
+  const progFill = doc.getElementById("progFill");
+  const progTrack = doc.getElementById("progTrack");
+  const reelJumpSel = doc.getElementById("reelJumpSel");
+  const axisJumpSel = doc.getElementById("axisJumpSel");
+  const quickJumpSel = doc.getElementById("quickJumpSel");
+  const mockLogDrawer = doc.getElementById("mockLogDrawer");
+  const mockLogBody = doc.getElementById("mockLogBody");
+
+  if (reelJumpSel) {
+    reelJumpSel.innerHTML = REELS_REGISTRY.map(
+      r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.id)} · ${escapeHtml(r.category)}</option>`,
+    ).join("");
+    reelJumpSel.value = state.reelId;
+  }
+  if (axisJumpSel) axisJumpSel.value = state.axis;
+
+  let videoEndedHandled = false;
+  let autoAdvanceTimer = null;
+
+  function clearTimers() {
+    if (autoAdvanceTimer) {
+      win.clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+    }
+  }
+
+  function refreshMockLog() {
+    if (!mockLogBody || mockLogDrawer?.hidden) return;
+    const items = tracker.getLogs().slice().reverse();
+    mockLogBody.innerHTML = items.length
+      ? items.map(it => `<div class="mock-log-item">${escapeHtml(JSON.stringify(it))}</div>`).join("")
+      : `<div class="mock-log-item">尚無事件紀錄</div>`;
+  }
+
+  function track(event) {
+    tracker.track(event, { reelId: state.reelId, axis: state.axis, step: state.step });
+    refreshMockLog();
+  }
+
+  function saveTabState() {
+    try {
+      win.sessionStorage?.setItem(storageKey, JSON.stringify({
+        ts: Date.now(),
+        step: state.step,
+        phase: state.phase,
+        ynIndex: state.ynIndex,
+        axis: state.axis,
+        answers: state.answers,
+        user: state.user,
+        booking: state.booking,
+        paidLocked: state.paidLocked,
+        unmuted: state.unmuted,
+        rate: state.rate,
+      }));
+    } catch {
+      // Ignore storage failures in restricted contexts.
+    }
+  }
+
+  function restoreTabState() {
+    try {
+      const raw = win.sessionStorage?.getItem(storageKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || Date.now() - saved.ts > STORAGE_TTL_MS) {
+        win.sessionStorage.removeItem(storageKey);
+        return;
+      }
+      if (saved.answers) {
+        state.answers = {
+          q1: saved.answers.q1 || "",
+          yesNo: { ...(saved.answers.yesNo || {}) },
+          q7: saved.answers.q7 || "",
+        };
+      }
+      if (saved.user) state.user = { ...emptyUser, ...saved.user };
+      if (saved.booking) state.booking = { ...state.booking, ...saved.booking };
+      state.paidLocked = saved.paidLocked === true;
+      state.unmuted = saved.unmuted !== false;
+      state.rate = [1, 1.5, 2, 0.8].includes(saved.rate) ? saved.rate : 1;
+      if (SAVED_STEPS.has(saved.step)) {
+        state.step = saved.step;
+        state.phase = saved.phase === "panel" ? "panel" : "video";
+        state.ynIndex = Number.isInteger(saved.ynIndex) && saved.ynIndex >= 0 ? saved.ynIndex : 0;
+      }
+      if (REPORT_STEPS.has(state.step) && !state.paidLocked) {
+        state.step = "checkout";
+        state.phase = "panel";
+      }
+      if (hasRedFlagsV2(state.answers) && (REPORT_STEPS.has(state.step) || ["q7", "review", "checkout"].includes(state.step))) {
+        state.step = "safety_stop";
+        state.phase = "panel";
+        state.paidLocked = false;
+      }
+    } catch {
+      // Corrupted state is ignored safely.
+    }
+  }
+
+  function getStepClipKey(s) {
+    if (s === "welcome") return "01-welcome";
+    if (s === "q1") return (AXES_META[state.axis] || AXES_META.metabolic).clip;
+    if (YES_NO_GROUPS[s]) return YES_NO_GROUPS[s].clip;
+    if (s === "safety_stop") return "08-safety-stop";
+    if (s === "q7") return Q7_GOAL.clip;
+    if (s === "review" || s === "checkout") return "10-review";
+    if (s === "report1") return "11-report";
+    if (s === "offline_flow") return "12-offline-flow";
+    if (["booking", "booking_done", "post_whatsapp"].includes(s)) return "13-booking";
+    return "01-welcome";
+  }
+
+  function getVideoCtaLabel(s) {
+    if (s === "welcome") return "開始進行自測 →";
+    if (s === "q1") return "開始答問題 1 →";
+    if (YES_NO_GROUPS[s]) return `開始逐句確認（${YES_NO_GROUPS[s].items.length} 句）→`;
+    if (s === "safety_stop") return "查看安全提醒 →";
+    if (s === "q7") return "選擇首要目標 →";
+    if (s === "review") return "覆核我的答案 →";
+    if (s === "report1") return "查看 4 軸報告 →";
+    if (s === "offline_flow") return "查看 6 步見面流程 →";
+    if (s === "booking") return "揀選會面地區及時段 →";
+    return "繼續下一步 →";
+  }
+
+  function revealVideoCta() {
+    if (state.phase === "video" && skipVideoBtn) {
+      skipVideoBtn.classList.remove("delayed-hide");
+    }
+  }
+
+  function resetVideoCtaGuard() {
+    videoEndedHandled = false;
+    if (skipVideoBtn) {
+      skipVideoBtn.textContent = getVideoCtaLabel(state.step);
+      skipVideoBtn.classList.add("delayed-hide");
+    }
+  }
+
+  function videoReachedEnd() {
+    if (videoEndedHandled || state.phase !== "video") return;
+    videoEndedHandled = true;
+    revealVideoCta();
+    if (state.step === "welcome") track("welcome_video_done");
+    if (state.step === "q1") track("q1_video_done");
+  }
+
+  function syncMuteUI() {
+    if (videoEl) videoEl.muted = !state.unmuted;
+    if (muteVideoBtn) muteVideoBtn.textContent = state.unmuted ? "🔊 有聲" : "🔇 靜音";
+  }
+
+  function syncSpeedUI() {
+    if (videoEl) videoEl.playbackRate = state.rate;
+    const labels = { 1: "語速：正常", 1.5: "語速：1.5x", 2: "語速：2x", 0.8: "語速：慢速" };
+    if (speedVideoBtn) speedVideoBtn.textContent = labels[state.rate] || "語速：正常";
+  }
+
+  function playBlurredBackgroundLoop() {
+    if (!videoEl) return;
+    videoEl.muted = true;
+    videoEl.loop = true;
+    videoEl.play?.()?.catch?.(() => {});
+  }
+
+  function loadClipFile(clipKey, autoPlay) {
+    if (!videoEl) return;
+    if (state.currentClipKey !== clipKey) {
+      state.currentClipKey = clipKey;
+      videoEl.src = state.localVideos[clipKey + ".mp4"] || MEDIA_ROOT + clipKey + ".mp4";
+      videoEl.load?.();
+    }
+    if (autoPlay) {
+      videoEl.loop = false;
+      videoEl.currentTime = 0;
+      syncMuteUI();
+      syncSpeedUI();
+      if (videoStatus) videoStatus.hidden = true;
+      videoLayerEl?.classList.remove("video-unavailable");
+      const playPromise = videoEl.play?.();
+      if (playPromise?.catch) {
+        playPromise.catch(() => {
+          startPlayBtn?.classList.remove("hide");
+        });
+      }
+      startPlayBtn?.classList.add("hide");
+    }
+  }
+
+  function updateProgress() {
+    let pct = STEP_PROGRESS[state.step] || 6;
+    if (YES_NO_GROUPS[state.step] && state.phase === "panel") {
+      const group = YES_NO_GROUPS[state.step];
+      const base = STEP_PROGRESS[state.step] - 8;
+      pct = Math.round(base + ((state.ynIndex + 1) / group.items.length) * 8);
+    }
+    if (progFill) progFill.style.width = `${Math.min(100, Math.max(4, pct))}%`;
+    progTrack?.setAttribute("aria-valuenow", String(pct));
+  }
+
+  function applyPhaseUI() {
+    const isVideo = state.phase === "video";
+    videoLayerEl?.classList.toggle("blurred", !isVideo);
+    videoControlsEl?.classList.toggle("hidden-phase", !isVideo);
+    glassPanelEl?.classList.toggle("hidden-phase", isVideo);
+    if (videoControlsEl) videoControlsEl.inert = !isVideo;
+    if (glassPanelEl) glassPanelEl.inert = isVideo;
+    if (entryHintEl) {
+      const showHint = isVideo && state.step === "welcome" && Boolean(state.hookHint);
+      entryHintEl.hidden = !showHint;
+      if (showHint) entryHintEl.textContent = state.hookHint;
+    }
+    if (quickJumpSel && quickJumpSel.value !== state.step) quickJumpSel.value = state.step;
+    updateProgress();
+  }
+
+  function renderPanel() {
+    const badge = doc.getElementById("stepBadge");
+    const title = doc.getElementById("panelTitle");
+    const body = doc.getElementById("panelBody");
+    const footer = doc.getElementById("panelFooter");
+    const s = state.step;
+
+    // Q1：入口主軸大字單選
+    if (s === "q1") {
+      const meta = AXES_META[state.axis] || AXES_META.metabolic;
+      badge.textContent = `問題 1 / 7 · ${meta.name}`;
+      title.textContent = meta.q1Title;
+      body.innerHTML = `
+        <div class="opt-stack">
+          ${meta.q1Opts.map((opt, idx) => `
+            <button type="button" class="opt-btn ${state.answers.q1 === opt.val ? "selected" : ""} ${opt.isNone ? "muted-opt" : ""}" data-click="selectQ1" data-arg1="${idx}">
+              <span>${escapeHtml(opt.label)}</span>
+              <span>${state.answers.q1 === opt.val ? "✓" : "→"}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+      footer.innerHTML = `
+        <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重溫 Duncan 講解影片</button>
+      `;
+      return;
+    }
+
+    // Q2–Q6：銀髮極簡單卡「有／冇」（逐句必答、零滾動）
+    if (YES_NO_GROUPS[s]) {
+      const group = YES_NO_GROUPS[s];
+      const idx = Math.min(Math.max(0, state.ynIndex), group.items.length - 1);
+      state.ynIndex = idx;
+      const item = group.items[idx];
+      const curAns = state.answers.yesNo[item.id];
+      badge.textContent = group.badge;
+      title.textContent = group.groupTitle;
+      body.innerHTML = `
+        <div class="yn-stage">
+          <div class="yn-progress">
+            <span class="yn-counter">第 ${idx + 1} / ${group.items.length} 句</span>
+            <div class="yn-dots" aria-hidden="true">
+              ${group.items.map((_, i) => `<span class="yn-dot ${i < idx ? "done" : i === idx ? "current" : ""}"></span>`).join("")}
+            </div>
+          </div>
+          <div class="yn-card">
+            <p class="yn-question">${escapeHtml(item.text)}</p>
+          </div>
+          <div class="yn-actions">
+            <button type="button" class="yn-btn yn-btn-yes ${curAns === true ? "picked" : ""}" data-click="answerYesNo" data-arg1="${item.id}" data-arg2="yes">
+              <span>✓ 有</span>
+              <small>我有呢個情況</small>
+            </button>
+            <button type="button" class="yn-btn yn-btn-no ${curAns === false ? "picked" : ""}" data-click="answerYesNo" data-arg1="${item.id}" data-arg2="no">
+              <span>✕ 冇</span>
+              <small>暫時無呢個情況</small>
+            </button>
+          </div>
+        </div>
+      `;
+      footer.innerHTML = `
+        <div class="footer-row-2">
+          <button type="button" class="btn-secondary" data-click="prevYesNoItem">← ${idx > 0 ? "改返上一句" : "重溫這段影片"}</button>
+          <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重播講解</button>
+        </div>
+      `;
+      return;
+    }
+
+    // 紅旗安全攔截
+    if (s === "safety_stop") {
+      badge.textContent = "⚠️ 優先安全提醒";
+      title.textContent = "建議先由醫生檢查確認安全";
+      body.innerHTML = `
+        <div class="warn-box">
+          你剛才確認了近三個月內出現過需要即時醫療跟進嘅突發或惡化不適。<br/><br/>
+          為保障你嘅安全，呢類情況<strong>應先由家庭醫生或急症／專科作醫學檢查</strong>，暫不適合直接進行一般健康管理自測或預約。
+        </div>
+        <div class="info-box">
+          如果你係唔小心撳錯上一頁嘅「有」，可以按下方按鈕返回重新確認問題 6。
+        </div>
+      `;
+      footer.innerHTML = `
+        <button type="button" class="btn-secondary" data-click="goStep" data-arg1="q6" data-arg2="panel">← 返回重新確認問題 6</button>
+        <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重溫安全提醒影片</button>
+      `;
+      return;
+    }
+
+    // Q7：見面首要目標單選
+    if (s === "q7") {
+      badge.textContent = Q7_GOAL.badge;
+      title.textContent = Q7_GOAL.title;
+      body.innerHTML = `
+        <div class="opt-stack">
+          ${Q7_GOAL.opts.map((opt, idx) => `
+            <button type="button" class="opt-btn ${state.answers.q7 === opt.val ? "selected" : ""}" data-click="selectQ7" data-arg1="${idx}">
+              <span>${escapeHtml(opt.label)}</span>
+              <span>${state.answers.q7 === opt.val ? "✓" : "→"}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+      footer.innerHTML = `
+        <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重溫 Duncan 講解影片</button>
+      `;
+      return;
+    }
+
+    // 覆核確認頁（強化自我確認）
+    if (s === "review") {
+      const evalRes = evaluateAxesV2(state.axis, state.answers);
+      badge.textContent = "覆核確認";
+      title.textContent = "確認你剛才填寫嘅身體訊號";
+      const rows = [
+        { step: "q1", label: "問題 1 · 最想搞清楚", chips: [state.answers.q1 || "未選擇"] },
+        ...["q2", "q3", "q4", "q5"].map(k => ({
+          step: k,
+          label: YES_NO_GROUPS[k].badge,
+          chips: evalRes.confirmedByGroup[k].map(it => it.short),
+        })),
+        { step: "q7", label: "問題 7 · 見面首要目標", chips: [state.answers.q7 || "未選擇"] },
+      ];
+      body.innerHTML = `
+        <div class="confirmed-banner">
+          你剛才親手確認了 <strong>${evalRes.confirmedCount} 項</strong> 身體訊號。<br/>
+          按以下任何一組都可以返回微調，確認無誤就可以解鎖分析報告。
+        </div>
+        <div class="review-list">
+          ${rows.map(r => `
+            <button type="button" class="review-row" data-click="editFromReview" data-arg1="${r.step}">
+              <div class="review-row-head">${escapeHtml(r.label)} <span>修改 →</span></div>
+              <div class="chip-wrap">
+                ${r.chips.length
+                  ? r.chips.map(c => `<span class="ans-chip">${escapeHtml(c)}</span>`).join("")
+                  : `<span class="ans-chip none-chip">呢組全選「冇」</span>`}
+              </div>
+            </button>
+          `).join("")}
+        </div>
+      `;
+      footer.innerHTML = `
+        <button type="button" class="btn-primary" data-click="goStep" data-arg1="checkout" data-arg2="panel">確認無誤，前往解鎖 4 軸報告 →</button>
+        <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重溫影片</button>
+      `;
+      return;
+    }
+
+    // 解鎖報告表單 ＋ 見面共識閘口
+    if (s === "checkout") {
+      badge.textContent = "最後一步 · 解鎖分析報告";
+      title.textContent = "填寫基本資料，開啟專屬 4 軸報告";
+      const u = state.user;
+      body.innerHTML = `
+        <div>
+          <label class="form-label" for="inpName">稱呼（例：陳太 / Peter）</label>
+          <input id="inpName" class="inp-field" type="text" value="${escapeHtml(u.name)}" placeholder="請輸入稱呼" data-input="setUserField" data-arg1="name" />
+        </div>
+        <div class="grid-2col">
+          <div>
+            <label class="form-label" for="inpPhone">WhatsApp 電話</label>
+            <input id="inpPhone" class="inp-field" type="tel" value="${escapeHtml(u.phone)}" placeholder="例：91234567" data-input="setUserField" data-arg1="phone" />
+          </div>
+          <div>
+            <label class="form-label" for="inpEmail">電郵地址</label>
+            <input id="inpEmail" class="inp-field" type="email" value="${escapeHtml(u.email)}" placeholder="name@email.com" data-input="setUserField" data-arg1="email" />
+          </div>
+        </div>
+        <div class="grid-2col">
+          <div>
+            <label class="form-label" for="inpAge">年齡組別</label>
+            <select id="inpAge" class="inp-field" data-change="setUserField" data-arg1="ageRange" data-pass="value">
+              <option value="">請選擇</option>
+              ${AGE_RANGES.map(a => `<option value="${a}" ${u.ageRange === a ? "selected" : ""}>${a}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="inpGender">性別</label>
+            <select id="inpGender" class="inp-field" data-change="setUserField" data-arg1="gender" data-pass="value">
+              <option value="">請選擇</option>
+              ${GENDERS.map(g => `<option value="${g}" ${u.gender === g ? "selected" : ""}>${g}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="grid-2col">
+          <div>
+            <label class="form-label" for="inpHeight">身高（cm，計算 BMI）</label>
+            <input id="inpHeight" class="inp-field" type="number" min="130" max="210" value="${escapeHtml(u.heightCm)}" placeholder="例：165" data-input="setUserField" data-arg1="heightCm" />
+          </div>
+          <div>
+            <label class="form-label" for="inpWeight">體重（kg）</label>
+            <input id="inpWeight" class="inp-field" type="number" min="30" max="180" value="${escapeHtml(u.weightKg)}" placeholder="例：65" data-input="setUserField" data-arg1="weightKg" />
+          </div>
+        </div>
+        <label class="consent-gate ${u.meetingConsent ? "checked" : ""}" id="meetingConsentLabel">
+          <input type="checkbox" id="inpMeetingConsent" ${u.meetingConsent ? "checked" : ""} data-change="toggleMeetingConsent" data-pass="checked" />
+          <span>我明白網上自測只作初步梳理，<strong>詳細個人改善方案需與 Duncan 線下見面了解後先會制定</strong>。</span>
+        </label>
+        <label class="privacy-option">
+          <input type="checkbox" id="inpMarketing" ${u.marketingConsent ? "checked" : ""} data-change="toggleMarketingConsent" data-pass="checked" />
+          <span>我同意接收 Health Decoder 嘅健康資訊及直播講座通知（自選）</span>
+        </label>
+      `;
+      footer.innerHTML = `
+        <button type="button" class="btn-primary" id="unlockReportBtn" data-click="unlockReportNow">開啟我嘅 4 軸分析報告 →</button>
+        <p class="submission-status" id="submissionStatus" role="status"></p>
+        <button type="button" class="btn-secondary" data-click="goStep" data-arg1="review" data-arg2="panel">← 返回覆核答案</button>
+      `;
+      return;
+    }
+
+    // 4 軸報告頁
+    if (s === "report1") {
+      const evalRes = evaluateAxesV2(state.axis, state.answers);
+      const winAxis = evalRes.winner;
+      const bmiInfo = computeBMI(state.user.heightCm, state.user.weightKg);
+      badge.textContent = "個人初步分析報告";
+      title.textContent = `首要核心火頭：${winAxis.name}`;
+      const barsHtml = evalRes.sortedIds.map((k, idx) => {
+        const m = AXES_META[k];
+        const pct = evalRes.ratios[k];
+        return `
+          <div class="ratio-card ${idx === 0 ? "top-winner" : ""}">
+            <div class="ratio-head"><span>${idx === 0 ? "★ " : ""}${m.name}</span><span>${pct}%</span></div>
+            <div class="ratio-track"><div class="ratio-fill" style="width:${pct}%;background:${m.color};"></div></div>
+          </div>
+        `;
+      }).join("");
+      const bmiHtml = bmiInfo ? `
+        <div class="info-box" style="border-color:${bmiInfo.color};">
+          <div style="font-size:15.5px;margin-bottom:3px;">香港華人標準 BMI：<strong>${bmiInfo.bmi}</strong>（${bmiInfo.status}）</div>
+          <div style="font-size:14px;color:var(--ink-sub);">${bmiInfo.risk}</div>
+        </div>
+      ` : "";
+      body.innerHTML = `
+        <p class="report-note">根據你親手確認嘅 <strong>${evalRes.confirmedCount} 項</strong> 身體訊號及優先權重計算，供首次見面梳理方向參考。</p>
+        <div class="ratio-stack">${barsHtml}</div>
+        <div class="info-box">${winAxis.why}</div>
+        ${bmiHtml}
+        <div class="warn-box">
+          🎁 想領取【完整問卷分析報告 PDF 版】留底保存？完成下一步會面地區預約確認即可領取。
+        </div>
+      `;
+      footer.innerHTML = `
+        <button type="button" class="btn-primary" data-click="goStep" data-arg1="offline_flow" data-arg2="video">下一步：了解首次線下見面流程 →</button>
+        <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重溫報告解讀影片</button>
+      `;
+      return;
+    }
+
+    // 首次線下 6 步流程
+    if (s === "offline_flow") {
+      badge.textContent = "首次線下會面流程";
+      title.textContent = "同 Duncan 第一次見面 6 步流程";
+      body.innerHTML = `
+        <div class="flow-wrap">
+          ${OFFLINE_STEPS.map((fs, i) => `
+            <div class="flow-node">
+              <div class="flow-rail">
+                <div class="flow-dot">${i + 1}</div>
+                ${i < OFFLINE_STEPS.length - 1 ? '<div class="flow-line"></div>' : ""}
+              </div>
+              <div class="flow-card">
+                <div class="flow-card-title">${fs.t}</div>
+                <div class="flow-card-sub">${fs.s}</div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      footer.innerHTML = `
+        <button type="button" class="btn-primary" data-click="goStep" data-arg1="booking" data-arg2="video">下一步：揀選會面地區及時間 →</button>
+        <div class="footer-row-2">
+          <button type="button" class="btn-secondary" data-click="goStep" data-arg1="report1" data-arg2="panel">← 返回 4 軸報告</button>
+          <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重溫影片</button>
+        </div>
+      `;
+      return;
+    }
+
+    // 預約頁（4 區解耦，不提門市）
+    if (s === "booking") {
+      badge.textContent = "預約意向登記";
+      title.textContent = "揀選方便會面地區、日期同時段";
+      const bookingDates = buildBookingDates();
+      const curDateObj = bookingDates.find(d => d.iso === state.booking.date) || bookingDates[0];
+      Object.assign(state.booking, {
+        date: curDateObj.iso,
+        weekday: curDateObj.weekday,
+        dateLabel: curDateObj.label,
+      });
+      if (!curDateObj.slots.includes(state.booking.time)) {
+        state.booking.time = curDateObj.slots[0];
+      }
+      body.innerHTML = `
+        <div style="font-size:15px;font-weight:800;color:var(--ink-sub);">1. 選擇方便會面地區：</div>
+        <div class="grid-2col">
+          ${DISTRICTS.map(loc => `
+            <button type="button" class="slot-btn ${state.booking.loc === loc ? "selected" : ""}" data-click="selectDistrict" data-arg1="${loc}">📍 ${loc}</button>
+          `).join("")}
+        </div>
+        <div style="font-size:15px;font-weight:800;color:var(--ink-sub);">2. 選擇意向日期（星期一至六）：</div>
+        <div class="date-scroll">
+          ${bookingDates.map(d => `
+            <button type="button" class="slot-btn ${state.booking.date === d.iso ? "selected" : ""}" style="font-size:13.5px;" data-click="selectBookingDate" data-arg1="${d.iso}">${d.label}</button>
+          `).join("")}
+        </div>
+        <div style="font-size:15px;font-weight:800;color:var(--ink-sub);">3. 選擇意向時段：</div>
+        <div class="grid-3col">
+          ${curDateObj.slots.map(t => `
+            <button type="button" class="slot-btn ${state.booking.time === t ? "selected" : ""}" style="font-size:14.5px;" data-click="selectBookingSlot" data-arg1="${t}">🕒 ${t}</button>
+          `).join("")}
+        </div>
+        <div class="warn-box">
+          ℹ️ 以上只屬你嘅意向會面地區、日期同時段，實際見面地點與時間將經 WhatsApp 正式確認。
+        </div>
+      `;
+      footer.innerHTML = `
+        <button type="button" class="btn-primary" id="bookingSubmitBtn" data-click="confirmBookingSubmit">送出意向預約（${state.booking.loc} · ${state.booking.dateLabel} · ${state.booking.time}）→</button>
+        <p class="submission-status" id="submissionStatus" role="status"></p>
+        <div class="footer-row-2">
+          <button type="button" class="btn-secondary" data-click="goStep" data-arg1="offline_flow" data-arg2="panel">← 返回流程圖</button>
+          <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重溫影片</button>
+        </div>
+      `;
+      return;
+    }
+
+    // 預約確認（WhatsApp 單一出口）
+    if (s === "booking_done") {
+      badge.textContent = "已登記預約意向";
+      title.textContent = "✅ 請經 WhatsApp 確認見面預約";
+      const waText = encodeURIComponent(
+        `你好 Duncan，我已完成 V2 個人健康自測，想確認線下見面預約並領取個人問卷分析報告 PDF 版。\n` +
+        `稱呼：${state.user.name.trim()}\n` +
+        `意向會面地區：${state.booking.loc}\n` +
+        `意向日期：${state.booking.date}\n` +
+        `意向時段：${state.booking.time}\n` +
+        `來源入口：${state.reelId}\n` +
+        `查閱編號：${state.submissionId}`,
+      );
+      body.innerHTML = `
+        <div class="info-box">
+          意向會面地區：<strong>${state.booking.loc}區</strong><br/>
+          意向日期：<strong>${state.booking.dateLabel}</strong><br/>
+          意向時段：<strong>${state.booking.time}</strong><br/>
+          聯絡電話：<strong>${escapeHtml(state.user.phone)}</strong><br/>
+          確認電郵：<strong>${escapeHtml(state.user.email)}</strong>
+        </div>
+        <div class="warn-box">
+          🎁 <strong>完成 WhatsApp 確認預約即領取：</strong><br/>
+          請在 WhatsApp 按「傳送」。確認見面預約後，會經 WhatsApp 送返一份【個人問卷分析報告 PDF 版】畀你留底保存。
+        </div>
+      `;
+      footer.innerHTML = `
+        <a href="https://wa.me/85298788564?text=${waText}" target="_blank" rel="noopener" class="btn-primary" data-click="onWhatsAppBookingClicked">💬 打開 WhatsApp 確認預約 →</a>
+        <button type="button" class="btn-secondary" data-click="goStep" data-arg1="booking" data-arg2="panel">← 修改會面地區或時間</button>
+      `;
+      return;
+    }
+
+    // 發訊後選項
+    if (s === "post_whatsapp") {
+      badge.textContent = "WhatsApp 預約確認";
+      title.textContent = "請喺 WhatsApp 傳送預約訊息";
+      body.innerHTML = `
+        <div class="info-box">
+          如果你已傳送訊息，收到後會盡快同你落實見面時間同地點。<br/><br/>
+          你依家可以返回重溫 <strong>4 軸分析報告</strong>，或者加入健康交流群組：
+        </div>
+        <div class="opt-stack">
+          <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="opt-btn" style="text-decoration:none;">
+            <span>💬 加入 WhatsApp 健康交流群組</span>
+            <span>加入 →</span>
+          </a>
+          <a href="https://www.facebook.com/share/g/1CCM9AMEyw/" target="_blank" rel="noopener" class="opt-btn" style="text-decoration:none;">
+            <span>📘 加入 Facebook 健康交流群組</span>
+            <span>加入 →</span>
+          </a>
+        </div>
+      `;
+      footer.innerHTML = `
+        <button type="button" class="btn-primary" data-click="goStep" data-arg1="report1" data-arg2="panel">← 返回查看我的 4 軸分析報告</button>
+        <button type="button" class="btn-secondary" data-click="goStep" data-arg1="booking" data-arg2="panel">← 返回修改意向預約</button>
+      `;
+    }
+  }
+
+  function goStep(step, phase = "video") {
+    clearTimers();
+    if (hasRedFlagsV2(state.answers) && (REPORT_STEPS.has(step) || ["q7", "review", "checkout"].includes(step))) {
+      step = "safety_stop";
+      phase = "panel";
+    }
+    if (REPORT_STEPS.has(step) && !state.paidLocked) {
+      step = "checkout";
+      phase = "panel";
+    }
+    const effectivePhase = NO_VIDEO_STEPS.has(step) ? "panel" : phase;
+    state.step = step;
+    state.phase = effectivePhase;
+    if (YES_NO_GROUPS[step]) state.ynIndex = 0;
+
+    saveTabState();
+    applyPhaseUI();
+    renderPanel();
+
+    if (step === "q1") track("q1_enter");
+    if (step === "checkout" && effectivePhase === "panel") track("step9_unlock_form");
+    if (step === "booking") track("step12_booking");
+
+    const clipKey = getStepClipKey(step);
+    if (effectivePhase === "video") {
+      resetVideoCtaGuard();
+      loadClipFile(clipKey, true);
+    } else {
+      loadClipFile(clipKey, false);
+      playBlurredBackgroundLoop();
+    }
+  }
+
+  function enterPanelPhase() {
+    if (state.step === "welcome") {
+      goStep("q1", "video");
+      return;
+    }
+    state.phase = "panel";
+    saveTabState();
+    playBlurredBackgroundLoop();
+    applyPhaseUI();
+    renderPanel();
+  }
+
+  function replayStepVideo() {
+    state.phase = "video";
+    saveTabState();
+    applyPhaseUI();
+    resetVideoCtaGuard();
+    if (videoEl) videoEl.currentTime = 0;
+    loadClipFile(getStepClipKey(state.step), true);
+  }
+
+  function selectQ1(idxStr) {
+    const meta = AXES_META[state.axis] || AXES_META.metabolic;
+    const opt = meta.q1Opts[Number(idxStr)];
+    if (!opt) return;
+    state.answers.q1 = opt.val;
+    track("q1_submit");
+    saveTabState();
+    if (state.editingFromReview) {
+      state.editingFromReview = false;
+      goStep("review", "panel");
+      return;
+    }
+    goStep("q2", "video");
+  }
+
+  function advanceAfterYesNoGroup(groupKey) {
+    track(`${groupKey}_submit`);
+    if (groupKey === "q6") {
+      if (hasRedFlagsV2(state.answers)) {
+        goStep("safety_stop", "video");
+        return;
+      }
+      if (state.editingFromReview) {
+        state.editingFromReview = false;
+        goStep("review", "panel");
+        return;
+      }
+      goStep("q7", "video");
+      return;
+    }
+    if (state.editingFromReview) {
+      state.editingFromReview = false;
+      goStep("review", "panel");
+      return;
+    }
+    const nextIdx = YES_NO_KEYS.indexOf(groupKey) + 1;
+    const nextStep = YES_NO_KEYS[nextIdx] || "q7";
+    goStep(nextStep, "video");
+  }
+
+  function answerYesNo(itemId, valOrBool, immediate = false) {
+    const group = YES_NO_GROUPS[state.step];
+    if (!group) return;
+    const boolVal = typeof valOrBool === "boolean" ? valOrBool : valOrBool === "yes";
+    state.answers.yesNo[itemId] = boolVal;
+    saveTabState();
+
+    const finishMove = () => {
+      if (state.ynIndex < group.items.length - 1) {
+        state.ynIndex += 1;
+        saveTabState();
+        updateProgress();
+        renderPanel();
+      } else {
+        advanceAfterYesNoGroup(state.step);
+      }
+    };
+
+    if (immediate) {
+      finishMove();
+      return;
+    }
+    renderPanel();
+    clearTimers();
+    autoAdvanceTimer = win.setTimeout(finishMove, 180);
+  }
+
+  function prevYesNoItem() {
+    clearTimers();
+    if (!YES_NO_GROUPS[state.step]) return;
+    if (state.ynIndex > 0) {
+      state.ynIndex -= 1;
+      saveTabState();
+      updateProgress();
+      renderPanel();
+      return;
+    }
+    replayStepVideo();
+  }
+
+  function selectQ7(idxStr) {
+    const opt = Q7_GOAL.opts[Number(idxStr)];
+    if (!opt) return;
+    state.answers.q7 = opt.val;
+    track("q7_submit");
+    saveTabState();
+    state.editingFromReview = false;
+    goStep("review", "video");
+  }
+
+  function editFromReview(targetStep) {
+    state.editingFromReview = true;
+    goStep(targetStep, "panel");
+  }
+
+  function setUserField(field, value) {
+    if (!Object.hasOwn(state.user, field)) return;
+    state.user[field] = value;
+    saveTabState();
+  }
+
+  function toggleMeetingConsent(checked) {
+    state.user.meetingConsent = Boolean(checked);
+    doc.getElementById("meetingConsentLabel")?.classList.toggle("checked", state.user.meetingConsent);
+    saveTabState();
+  }
+
+  function toggleMarketingConsent(checked) {
+    state.user.marketingConsent = Boolean(checked);
+    saveTabState();
+  }
+
+  function unlockReportNow() {
+    const statusEl = doc.getElementById("submissionStatus");
+    const u = state.user;
+    if (!u.name.trim()) {
+      if (statusEl) statusEl.textContent = "請填寫你嘅稱呼。";
+      return;
+    }
+    if (!isValidPhone(u.phone)) {
+      if (statusEl) statusEl.textContent = "請填寫有效嘅 WhatsApp 電話號碼（至少 8 位數字）。";
+      return;
+    }
+    if (!isValidEmail(u.email)) {
+      if (statusEl) statusEl.textContent = "請填寫有效嘅電郵地址。";
+      return;
+    }
+    if (!u.ageRange || !u.gender) {
+      if (statusEl) statusEl.textContent = "請選擇年齡組別同性別。";
+      return;
+    }
+    if (!computeBMI(u.heightCm, u.weightKg)) {
+      if (statusEl) statusEl.textContent = "請填寫有效身高（130–210 cm）同體重（30–180 kg）。";
+      return;
+    }
+    if (!u.meetingConsent) {
+      if (statusEl) statusEl.textContent = "請先勾選確認：明白詳細個人方案需與 Duncan 線下見面了解後先會制定。";
+      return;
+    }
+
+    if (statusEl) statusEl.textContent = "";
+    state.paidLocked = true;
+    tracker.recordSubmission("report_unlock", {
+      submissionId: state.submissionId,
+      reelId: state.reelId,
+      axis: state.axis,
+      answers: state.answers,
+      user: { ...u },
+    });
+    track("step10_unlocked");
+    saveTabState();
+    goStep("report1", "video");
+  }
+
+  function selectDistrict(loc) {
+    if (!DISTRICTS.includes(loc)) return;
+    state.booking.loc = loc;
+    saveTabState();
+    renderPanel();
+  }
+
+  function selectBookingDate(iso) {
+    const found = buildBookingDates().find(d => d.iso === iso);
+    if (!found) return;
+    Object.assign(state.booking, {
+      date: found.iso,
+      weekday: found.weekday,
+      dateLabel: found.label,
+      time: found.slots.includes(state.booking.time) ? state.booking.time : found.slots[0],
+    });
+    saveTabState();
+    renderPanel();
+  }
+
+  function selectBookingSlot(slot) {
+    state.booking.time = slot;
+    saveTabState();
+    renderPanel();
+  }
+
+  function confirmBookingSubmit() {
+    tracker.recordSubmission("booking_intent", {
+      submissionId: state.submissionId,
+      reelId: state.reelId,
+      booking: { ...state.booking },
+    });
+    saveTabState();
+    goStep("booking_done", "panel");
+  }
+
+  function onWhatsAppBookingClicked() {
+    track("step13_wa_click");
+    win.setTimeout(() => goStep("post_whatsapp", "panel"), 250);
+  }
+
+  function switchReel(reelId) {
+    const resolved = resolveEntry(`?reel=${encodeURIComponent(reelId)}`);
+    state.reelId = resolved.reelId;
+    state.day = resolved.day;
+    state.axis = resolved.axis;
+    state.entryTitle = resolved.title;
+    state.hookHint = resolved.hookHint;
+    state.sourceType = resolved.sourceType;
+    if (axisJumpSel) axisJumpSel.value = state.axis;
+    goStep("welcome", "video");
+  }
+
+  function switchAxis(axisId) {
+    if (!Object.hasOwn(AXES_META, axisId)) return;
+    state.axis = axisId;
+    saveTabState();
+    if (state.step === "q1") goStep("q1", state.phase);
+    else renderPanel();
+  }
+
+  function quickJump(targetStep) {
+    if (!SAVED_STEPS.has(targetStep)) return;
+    if (REPORT_STEPS.has(targetStep)) state.paidLocked = true;
+    goStep(targetStep, NO_VIDEO_STEPS.has(targetStep) ? "panel" : "panel");
+  }
+
+  function toggleTheme() {
+    const btn = doc.getElementById("themeBtn");
+    if (doc.body.classList.contains("theme-dark")) {
+      doc.body.classList.remove("theme-dark");
+      doc.body.classList.add("theme-light");
+      if (btn) btn.textContent = "白底／深色";
+    } else {
+      doc.body.classList.remove("theme-light");
+      doc.body.classList.add("theme-dark");
+      if (btn) btn.textContent = "深色／白底";
+    }
+  }
+
+  function toggleMuteVideo() {
+    state.unmuted = !state.unmuted;
+    syncMuteUI();
+    saveTabState();
+  }
+
+  function cyclePlaybackRate() {
+    const cycle = [1, 1.5, 2, 0.8];
+    const next = cycle[(cycle.indexOf(state.rate) + 1) % cycle.length];
+    state.rate = next;
+    syncSpeedUI();
+    saveTabState();
+  }
+
+  function replayCurrentVideo() {
+    resetVideoCtaGuard();
+    if (videoEl) {
+      videoEl.currentTime = 0;
+      videoEl.play?.()?.catch?.(() => {});
+    }
+  }
+
+  function manualStartVideo() {
+    startPlayBtn?.classList.add("hide");
+    if (state.step === "welcome") track("welcome_play");
+    syncMuteUI();
+    syncSpeedUI();
+    videoEl?.play?.()?.catch?.(() => {});
+  }
+
+  function loadLocalVideos(files) {
+    Array.from(files || []).forEach(f => {
+      if (f?.name) state.localVideos[f.name] = win.URL.createObjectURL(f);
+    });
+    state.currentClipKey = "";
+    loadClipFile(getStepClipKey(state.step), state.phase === "video");
+  }
+
+  function dismissProtoBanner() {
+    const el = doc.getElementById("protoBanner");
+    if (el) el.hidden = true;
+  }
+
+  function toggleMockLog() {
+    if (!mockLogDrawer) return;
+    mockLogDrawer.hidden = !mockLogDrawer.hidden;
+    refreshMockLog();
+  }
+
+  // Video event listeners with soft clip-end trimming
+  videoEl?.addEventListener("timeupdate", () => {
+    if (state.phase !== "video") return;
+    const effectiveDur = getEffectiveDuration(state.currentClipKey, videoEl.duration);
+    if (!effectiveDur) return;
+    const revealAt = Math.max(0.5, effectiveDur - 0.85);
+    if (videoEl.currentTime >= revealAt) revealVideoCta();
+    if (videoEl.currentTime >= effectiveDur - 0.05) {
+      if (CLIP_TRIM_SECONDS[state.currentClipKey]) {
+        videoEl.pause?.();
+      }
+      videoReachedEnd();
+    }
+  });
+  videoEl?.addEventListener("ended", () => videoReachedEnd());
+  videoEl?.addEventListener("error", () => {
+    if (state.phase !== "video") return;
+    videoLayerEl?.classList.add("video-unavailable");
+    if (videoStatus) {
+      videoStatus.textContent = "暫時未能載入影片，你可以直接按下方按鈕繼續自測。";
+      videoStatus.hidden = false;
+    }
+    revealVideoCta();
+  });
+
+  const actions = {
+    dismissProtoBanner, toggleTheme, loadLocalVideos, toggleMockLog,
+    switchReel, switchAxis, quickJump, manualStartVideo, toggleMuteVideo,
+    cyclePlaybackRate, replayCurrentVideo, enterPanelPhase, replayStepVideo,
+    selectQ1, answerYesNo, prevYesNoItem, selectQ7, editFromReview,
+    setUserField, toggleMeetingConsent, toggleMarketingConsent, unlockReportNow,
+    selectDistrict, selectBookingDate, selectBookingSlot, confirmBookingSubmit,
+    onWhatsAppBookingClicked, goStep,
+  };
+
+  doc.addEventListener("click", event => {
+    const el = event.target.closest("[data-click]");
+    if (!el) return;
+    const fn = actions[el.dataset.click];
+    if (!fn) return;
+    if (el.dataset.pass === "event") fn(event);
+    else if (el.dataset.arg2 !== undefined) fn(el.dataset.arg1, el.dataset.arg2);
+    else if (el.dataset.arg1 !== undefined) fn(el.dataset.arg1);
+    else fn();
+  });
+
+  doc.addEventListener("change", event => {
+    const el = event.target.closest("[data-change]");
+    if (!el) return;
+    const fn = actions[el.dataset.change];
+    if (!fn) return;
+    if (el.dataset.pass === "files") fn(el.files);
+    else if (el.dataset.pass === "checked") fn(el.checked);
+    else if (el.dataset.pass === "value" && el.dataset.arg1) fn(el.dataset.arg1, el.value);
+    else if (el.dataset.pass === "value") fn(el.value);
+    else fn();
+  });
+
+  doc.addEventListener("input", event => {
+    const el = event.target.closest("[data-input]");
+    if (!el) return;
+    const fn = actions[el.dataset.input];
+    if (fn && el.dataset.arg1) fn(el.dataset.arg1, el.value);
+  });
+
+  restoreTabState();
+  track("page_view");
+  syncMuteUI();
+  syncSpeedUI();
+  applyPhaseUI();
+  renderPanel();
+  if (state.phase === "video") {
+    resetVideoCtaGuard();
+    loadClipFile(getStepClipKey(state.step), true);
+  } else {
+    loadClipFile(getStepClipKey(state.step), false);
+    playBlurredBackgroundLoop();
+  }
+
+  return {
+    state,
+    tracker,
+    goStep,
+    renderPanel,
+    answerYesNo,
+    prevYesNoItem,
+    unlockReportNow,
+    confirmBookingSubmit,
+    switchReel,
+  };
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined" && document.getElementById("duncanVideo")) {
+  initQuizV2(window);
+}

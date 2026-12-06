@@ -1045,15 +1045,15 @@ body.theme-dark .group-cta-btn.group-fb {
   background: #2563EB;
 }
 .hl-key {
-  background: rgba(185, 28, 28, 0.14);
-  color: #991B1B;
+  background: rgba(15, 92, 94, 0.14);
+  color: #093F40;
   padding: 1px 6px;
   border-radius: 6px;
   font-weight: 900;
 }
 body.theme-dark .hl-key {
-  background: rgba(251, 191, 36, 0.26);
-  color: #FEF08A;
+  background: rgba(45, 212, 191, 0.24);
+  color: #CCFBF1;
 }
 .ratio-head {
   display: flex;

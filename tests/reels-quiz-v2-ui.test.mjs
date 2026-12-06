@@ -17,13 +17,12 @@ function mountQuiz(search = "?reel=r10&dev=1") {
   return { dom, window, document: window.document, app };
 }
 
-test("getEffectiveDuration trims Q2-Q5 clips and leaves Q6 untouched", () => {
-  assert.equal(getEffectiveDuration("03-q2-metabolic", 9.0), 4.7);
-  assert.equal(getEffectiveDuration("04-q3-mito", 8.8), 7.5);
-  assert.equal(getEffectiveDuration("05-q4-gut", 8.7), 7.1);
-  assert.equal(getEffectiveDuration("06-q5-meds", 9.0), 7.8);
-  assert.equal(getEffectiveDuration("07-q6-safety", 9.5), 9.5);
-  assert.equal(getEffectiveDuration("03-q2-metabolic", 3.0), 3.0);
+test("getEffectiveDuration plays hand-cut V2 clips in full without software trim", () => {
+  assert.equal(getEffectiveDuration("03-q2-metabolic", 4.2), 4.2);
+  assert.equal(getEffectiveDuration("04-q3-mito", 6.97), 6.97);
+  assert.equal(getEffectiveDuration("05-q4-gut", 6.6), 6.6);
+  assert.equal(getEffectiveDuration("06-q5-meds", 7.23), 7.23);
+  assert.equal(getEffectiveDuration("07-q6-safety", 9.2), 9.2);
 });
 
 test("createMockTracker records unique funnel events without network calls", () => {
@@ -118,30 +117,31 @@ test("booking uses 4 districts with 會面地區 wording and no store names", ()
   assert.doesNotMatch(text, /門市/);
 });
 
-test("trimmed clip timeupdate pauses at clipEndSec, ignores seeking, and preserves playback rate on loadedmetadata", () => {
+test("Q2 video timeupdate ignores seeking, preserves playback rate on loadedmetadata, and auto-reveals clear-video dock at clip end", () => {
   const { window, document, app } = mountQuiz("?reel=r01&dev=1");
   const video = document.getElementById("duncanVideo");
   let pauseCalls = 0;
   video.pause = () => { pauseCalls += 1; };
-  Object.defineProperty(video, "duration", { configurable: true, value: 9.0 });
+  Object.defineProperty(video, "duration", { configurable: true, value: 4.2 });
 
   app.goStep("q2", "video");
+  assert.match(video.src, /\/reels-quiz-v2\/media\/03-q2-metabolic\.mp4$/);
   document.getElementById("speedVideoBtn").click(); // 1 -> 1.5x
   assert.equal(video.defaultPlaybackRate, 1.5);
   video.playbackRate = 1.0; // simulate Safari resetting rate on clip load
   video.dispatchEvent(new window.Event("loadedmetadata"));
   assert.equal(video.playbackRate, 1.5);
 
-  // Seeking past clipEndSec must not falsely end playback
+  // Seeking near end must not falsely end playback
   Object.defineProperty(video, "seeking", { configurable: true, value: true });
-  video.currentTime = 5.0;
+  video.currentTime = 4.2;
   video.dispatchEvent(new window.Event("timeupdate"));
   assert.equal(pauseCalls, 0);
-  assert.equal(document.getElementById("skipVideoBtn").classList.contains("delayed-hide"), true);
+  assert.equal(app.state.phase, "video");
 
-  // Normal playback reaching 4.7s pauses cleanly and auto-reveals clear-video Yes/No dock
+  // Normal playback reaching 4.2s auto-reveals clear-video Yes/No dock
   Object.defineProperty(video, "seeking", { configurable: true, value: false });
-  video.currentTime = 4.7;
+  video.currentTime = 4.2;
   video.dispatchEvent(new window.Event("timeupdate"));
   assert.ok(pauseCalls >= 1);
   assert.equal(app.state.phase, "panel");

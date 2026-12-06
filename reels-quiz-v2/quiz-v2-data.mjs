@@ -1,9 +1,5 @@
-export const CLIP_TRIM_SECONDS = Object.freeze({
-  "03-q2-metabolic": 4.7,
-  "04-q3-mito": 7.5,
-  "05-q4-gut": 7.1,
-  "06-q5-meds": 7.8,
-});
+// Q2–Q5 原片已由 Duncan 人手重剪並存放於 /reels-quiz-v2/media/，不再需要前端軟截尾
+export const CLIP_TRIM_SECONDS = Object.freeze({});
 
 export const AXES_META = {
   metabolic: {

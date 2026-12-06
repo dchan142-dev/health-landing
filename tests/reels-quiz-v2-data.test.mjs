@@ -11,11 +11,7 @@ test("Q2-Q6 has exactly 18 high-signal items (4-4-3-4-3 with standalone blood th
   );
   assert.deepEqual(counts, { q2: 4, q3: 4, q4: 3, q5: 4, q6: 3 });
   assert.match(YES_NO_GROUPS.q5.items[2].text, /薄血藥/);
-  assert.equal(CLIP_TRIM_SECONDS["03-q2-metabolic"], 4.7);
-  assert.equal(CLIP_TRIM_SECONDS["04-q3-mito"], 7.5);
-  assert.equal(CLIP_TRIM_SECONDS["05-q4-gut"], 7.1);
-  assert.equal(CLIP_TRIM_SECONDS["06-q5-meds"], 7.8);
-  assert.equal(CLIP_TRIM_SECONDS["07-q6-safety"], undefined);
+  assert.deepEqual(CLIP_TRIM_SECONDS, {});
   assert.deepEqual(DISTRICTS, ["灣仔", "荃灣", "屯門", "觀塘"]);
   assert.equal(Q7_GOAL.opts.length, 5);
 });

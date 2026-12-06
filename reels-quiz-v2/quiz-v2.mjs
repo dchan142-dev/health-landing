@@ -6,6 +6,11 @@ import {
 } from "./quiz-v2-data.mjs";
 
 const MEDIA_ROOT = "/demo/reels-quiz/media/";
+const V2_MEDIA_ROOT = "/reels-quiz-v2/media/";
+const V2_CUSTOM_CLIPS = new Set([
+  "02a-q1-metabolic", "02b-q1-mito", "02c-q1-gut", "02d-q1-dual",
+  "03-q2-metabolic", "04-q3-mito", "05-q4-gut", "06-q5-meds", "07-q6-safety",
+]);
 const STORAGE_TTL_MS = 48 * 60 * 60 * 1000;
 const STEP_ORDER = ["welcome", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "review", "checkout", "report1", "offline_flow", "booking", "booking_done", "post_whatsapp"];
 const YES_NO_KEYS = ["q2", "q3", "q4", "q5", "q6"];
@@ -295,7 +300,8 @@ export function initQuizV2(win = window) {
     if (!videoEl) return;
     if (state.currentClipKey !== clipKey) {
       state.currentClipKey = clipKey;
-      videoEl.src = state.localVideos[clipKey + ".mp4"] || MEDIA_ROOT + clipKey + ".mp4";
+      const baseRoot = V2_CUSTOM_CLIPS.has(clipKey) ? V2_MEDIA_ROOT : MEDIA_ROOT;
+      videoEl.src = state.localVideos[clipKey + ".mp4"] || baseRoot + clipKey + ".mp4";
       videoEl.load?.();
     }
     if (autoPlay) {
@@ -516,16 +522,16 @@ export function initQuizV2(win = window) {
       body.innerHTML = `
         <div>
           <label class="form-label" for="inpName">稱呼（例：陳太 / Peter）</label>
-          <input id="inpName" class="inp-field" type="text" value="${escapeHtml(u.name)}" placeholder="請輸入稱呼" data-input="setUserField" data-arg1="name" />
+          <input id="inpName" class="inp-field" type="text" value="${escapeHtml(u.name)}" placeholder="請輸入稱呼" data-input="setUserField" data-change="setUserField" data-arg1="name" data-pass="value" />
         </div>
         <div class="grid-2col">
           <div>
             <label class="form-label" for="inpPhone">WhatsApp 電話</label>
-            <input id="inpPhone" class="inp-field" type="tel" value="${escapeHtml(u.phone)}" placeholder="例：91234567" data-input="setUserField" data-arg1="phone" />
+            <input id="inpPhone" class="inp-field" type="tel" value="${escapeHtml(u.phone)}" placeholder="例：91234567" data-input="setUserField" data-change="setUserField" data-arg1="phone" data-pass="value" />
           </div>
           <div>
             <label class="form-label" for="inpEmail">電郵地址</label>
-            <input id="inpEmail" class="inp-field" type="email" value="${escapeHtml(u.email)}" placeholder="name@email.com" data-input="setUserField" data-arg1="email" />
+            <input id="inpEmail" class="inp-field" type="email" value="${escapeHtml(u.email)}" placeholder="name@email.com" data-input="setUserField" data-change="setUserField" data-arg1="email" data-pass="value" />
           </div>
         </div>
         <div class="grid-2col">
@@ -547,11 +553,11 @@ export function initQuizV2(win = window) {
         <div class="grid-2col">
           <div>
             <label class="form-label" for="inpHeight">身高（cm，計算 BMI）</label>
-            <input id="inpHeight" class="inp-field" type="number" min="130" max="210" value="${escapeHtml(u.heightCm)}" placeholder="例：165" data-input="setUserField" data-arg1="heightCm" />
+            <input id="inpHeight" class="inp-field" type="number" min="130" max="210" value="${escapeHtml(u.heightCm)}" placeholder="例：165" data-input="setUserField" data-change="setUserField" data-arg1="heightCm" data-pass="value" />
           </div>
           <div>
             <label class="form-label" for="inpWeight">體重（kg）</label>
-            <input id="inpWeight" class="inp-field" type="number" min="30" max="180" value="${escapeHtml(u.weightKg)}" placeholder="例：65" data-input="setUserField" data-arg1="weightKg" />
+            <input id="inpWeight" class="inp-field" type="number" min="30" max="180" value="${escapeHtml(u.weightKg)}" placeholder="例：65" data-input="setUserField" data-change="setUserField" data-arg1="weightKg" data-pass="value" />
           </div>
         </div>
         <label class="consent-gate ${u.meetingConsent ? "checked" : ""}" id="meetingConsentLabel">
@@ -936,7 +942,24 @@ export function initQuizV2(win = window) {
     saveTabState();
   }
 
+  function syncUserFieldsFromDOM() {
+    const map = [
+      ["inpName", "name"], ["inpPhone", "phone"], ["inpEmail", "email"],
+      ["inpAge", "ageRange"], ["inpGender", "gender"],
+      ["inpHeight", "heightCm"], ["inpWeight", "weightKg"],
+    ];
+    for (const [id, field] of map) {
+      const el = doc.getElementById(id);
+      if (el) state.user[field] = el.value;
+    }
+    const mc = doc.getElementById("inpMeetingConsent");
+    if (mc) state.user.meetingConsent = mc.checked;
+    const mk = doc.getElementById("inpMarketing");
+    if (mk) state.user.marketingConsent = mk.checked;
+  }
+
   function unlockReportNow() {
+    syncUserFieldsFromDOM();
     const statusEl = doc.getElementById("submissionStatus");
     const u = state.user;
     if (!u.name.trim()) {
@@ -1020,6 +1043,7 @@ export function initQuizV2(win = window) {
   }
 
   function switchReel(reelId) {
+    if (!devMode) return;
     const resolved = resolveEntry(`?reel=${encodeURIComponent(reelId)}`);
     state.reelId = resolved.reelId;
     state.day = resolved.day;
@@ -1032,7 +1056,7 @@ export function initQuizV2(win = window) {
   }
 
   function switchAxis(axisId) {
-    if (!Object.hasOwn(AXES_META, axisId)) return;
+    if (!devMode || !Object.hasOwn(AXES_META, axisId)) return;
     state.axis = axisId;
     saveTabState();
     if (state.step === "q1") goStep("q1", state.phase);
@@ -1040,7 +1064,7 @@ export function initQuizV2(win = window) {
   }
 
   function quickJump(targetStep) {
-    if (!SAVED_STEPS.has(targetStep)) return;
+    if (!devMode || !SAVED_STEPS.has(targetStep)) return;
     if (REPORT_STEPS.has(targetStep)) state.paidLocked = true;
     goStep(targetStep, NO_VIDEO_STEPS.has(targetStep) ? "panel" : "panel");
   }
@@ -1074,9 +1098,15 @@ export function initQuizV2(win = window) {
 
   function replayCurrentVideo() {
     resetVideoCtaGuard();
+    if (videoStatus) videoStatus.hidden = true;
+    videoLayerEl?.classList.remove("video-unavailable");
+    startPlayBtn?.classList.add("hide");
     if (videoEl) {
-      videoEl.currentTime = 0;
-      videoEl.play?.()?.catch?.(() => {});
+      if (videoEl.error) videoEl.load?.();
+      try { videoEl.currentTime = 0; } catch {}
+      videoEl.play?.()?.catch?.(() => {
+        startPlayBtn?.classList.remove("hide");
+      });
     }
   }
 
@@ -1089,6 +1119,7 @@ export function initQuizV2(win = window) {
   }
 
   function loadLocalVideos(files) {
+    if (!devMode) return;
     Array.from(files || []).forEach(f => {
       if (f?.name) state.localVideos[f.name] = win.URL.createObjectURL(f);
     });

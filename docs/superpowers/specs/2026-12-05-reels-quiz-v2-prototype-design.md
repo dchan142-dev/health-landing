@@ -1,7 +1,7 @@
 # Health Decoder · ReelQuiz V2 最終定案規格書（SPEC）與改動紀錄
 
 - **最後更新**：2026-12-06
-- **狀態**：**V2 已正式上線（Production Live）**（`main` 分支最新 commit `956f3bd`，正式網址 `https://health-decoder.com/reels-quiz/`）
+- **狀態**：**V2 已正式上線（Production Live）**（`main` 分支最新 commit `ac49201`，正式網址 `https://health-decoder.com/reels-quiz/`）
 - **目標目錄**：`/Users/duncanchan/Documents/GitHub/health-landing/reels-quiz/`（舊預覽路徑 `/reels-quiz-v2/` 已設自動保留參數轉址至 `/reels-quiz/`）
 - **V1 歷史備份**：已完整匯出 V1 上線期間 29 筆問卷紀錄（含 23 筆真實客戶版 CSV）、近 30 日漏斗統計及 17 份客人 PDF 至本機 `archives/reels-v1-2026-12-06/`（已列入 `.gitignore`）。
 - **Phase 2 完成狀態**：PDF 報告改版（`server/reels-report-pdf.mjs`）、V2 正式接駁 `/api/submit`、`/api/track`、PostgreSQL 與 Admin 後台（`/reels-quiz/admin/`）、以及舊版 `demo/` 與 V1 前端檔案清理已全部完成並通過 108/108 自動化測試及線上實測。
@@ -155,6 +155,7 @@
 2. **正式後端接駁、Admin 升級與資源整合**：
    - V2 前端正式接駁 `/api/submit`、`/api/track`、`server/reels-store.mjs` 及 `/reels-quiz/admin/`（支援 `reelId` 歸因、18 題三態、`meetingConsent` 校驗、`blood_thinner` 獨立標記、V2 細粒度事件與來源 Reel 統計，並保留 V1 歷史紀錄查詢與 PDF 下載）。
    - 全部 16 條 MP4 統一集中於 `reels-quiz/media/`，移除舊 `demo/` 及 V1 `reels-quiz/quiz.mjs` / `quiz.css` 與頂層 `Pre-production` 原型提示列。
+   - **上線後熱修復（`ac49201`）**：修復經舊版 `?day=01`–`30` 連結進入時 `reel_id: "dayXX"` 導致 `/api/submit` 回傳 `400` 的問題，並加固舊版 WebView UUID 後備產生器。
    - 全套 `npm test`（**108 / 108 通過**）、`npm run build` 及 `https://health-decoder.com/reels-quiz/` 線上實測驗證通過。
 3. **V1 歷史備份與待辦清理**：
    - V1 29 筆紀錄、近 30 日漏斗統計與 17 份 PDF 已備份至本機 `archives/reels-v1-2026-12-06/`（並產出剔除 6 筆測試紀錄之 `submissions-clean.csv`）。

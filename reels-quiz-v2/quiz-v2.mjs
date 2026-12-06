@@ -147,10 +147,30 @@ export function getStepVisualMeta(step, ynIndex = 0) {
     itemIdx = TOTAL_QUIZ_ITEMS;
     paletteIdx = 3;
     label = "解鎖報告";
+  } else if (step === "report1") {
+    itemIdx = TOTAL_QUIZ_ITEMS;
+    paletteIdx = 4;
+    label = "✓ 已完成自測";
+  } else if (step === "offline_flow") {
+    itemIdx = TOTAL_QUIZ_ITEMS;
+    paletteIdx = 2;
+    label = "預約進度 1/3";
+  } else if (step === "booking") {
+    itemIdx = TOTAL_QUIZ_ITEMS;
+    paletteIdx = 3;
+    label = "預約進度 2/3";
+  } else if (step === "booking_done") {
+    itemIdx = TOTAL_QUIZ_ITEMS;
+    paletteIdx = 4;
+    label = "預約進度 3/3";
+  } else if (step === "post_whatsapp") {
+    itemIdx = TOTAL_QUIZ_ITEMS;
+    paletteIdx = 4;
+    label = "✓ 預約流程完成";
   } else {
     itemIdx = TOTAL_QUIZ_ITEMS;
     paletteIdx = 4;
-    label = "專屬報告";
+    label = "✓ 已完成自測";
   }
   const palette = STEP_PALETTE[paletteIdx];
   const cardTone = ynIndex % 2 === 1 ? "light" : "dark";
@@ -160,7 +180,7 @@ export function getStepVisualMeta(step, ynIndex = 0) {
 const STEP_PROGRESS = {
   welcome: 6, q1: 16, q2: 28, q3: 42, q4: 56, q5: 68, q6: 78,
   safety_stop: 82, q7: 86, review: 92, checkout: 96,
-  report1: 100, offline_flow: 100, booking: 100, booking_done: 100, post_whatsapp: 100,
+  report1: 100, offline_flow: 34, booking: 68, booking_done: 92, post_whatsapp: 100,
 };
 
 export function getEffectiveDuration(clipKey, rawDuration) {
@@ -872,7 +892,10 @@ export function initQuizV2(win = window) {
         </div>
       `;
       footer.innerHTML = `
-        <button type="button" class="btn-primary" id="bookingSubmitBtn" data-click="confirmBookingSubmit">送出意向預約（${state.booking.loc} · ${state.booking.dateLabel} · ${state.booking.time}）→</button>
+        <button type="button" class="btn-primary btn-primary-stack" id="bookingSubmitBtn" data-click="confirmBookingSubmit">
+          <span>送出意向預約 →</span>
+          <small>${state.booking.loc} · ${state.booking.dateLabel} · ${state.booking.time}</small>
+        </button>
         <p class="submission-status" id="submissionStatus" role="status"></p>
         <div class="footer-row-2">
           <button type="button" class="btn-secondary" data-click="goStep" data-arg1="offline_flow" data-arg2="panel">← 返回流程圖</button>
@@ -887,7 +910,7 @@ export function initQuizV2(win = window) {
       badge.textContent = "已登記預約意向";
       title.textContent = "✅ 請經 WhatsApp 確認見面預約";
       const waText = encodeURIComponent(
-        `你好 Duncan，我已完成 V2 個人健康自測，想確認線下見面預約並領取個人問卷分析報告 PDF 版。\n` +
+        `你好 Duncan，我已完成個人健康自測，想確認線下見面預約並領取個人問卷分析報告 PDF 版。\n` +
         `稱呼：${state.user.name.trim()}\n` +
         `意向會面地區：${state.booking.loc}\n` +
         `意向日期：${state.booking.date}\n` +
@@ -924,14 +947,22 @@ export function initQuizV2(win = window) {
           如果你已傳送訊息，收到後會盡快同你落實見面時間同地點。<br/><br/>
           你依家可以返回重溫 <strong>4 軸分析報告</strong>，或者加入健康交流群組：
         </div>
-        <div class="opt-stack">
-          <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="opt-btn" style="text-decoration:none;">
-            <span>💬 加入 WhatsApp 健康交流群組</span>
-            <span>加入 →</span>
+        <div class="group-cta-stack">
+          <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa">
+            <span class="group-cta-icon" aria-hidden="true">💬</span>
+            <span class="group-cta-copy">
+              <strong>WhatsApp 健康交流群組</strong>
+              <small>每週健康貼士及直播通知</small>
+            </span>
+            <span class="group-cta-pill">加入 →</span>
           </a>
-          <a href="https://www.facebook.com/share/g/1CCM9AMEyw/" target="_blank" rel="noopener" class="opt-btn" style="text-decoration:none;">
-            <span>📘 加入 Facebook 健康交流群組</span>
-            <span>加入 →</span>
+          <a href="https://www.facebook.com/share/g/1CCM9AMEyw/" target="_blank" rel="noopener" class="group-cta-btn group-fb">
+            <span class="group-cta-icon" aria-hidden="true">📘</span>
+            <span class="group-cta-copy">
+              <strong>Facebook 健康交流群組</strong>
+              <small>專題分享及直播精華重溫</small>
+            </span>
+            <span class="group-cta-pill">加入 →</span>
           </a>
         </div>
       `;

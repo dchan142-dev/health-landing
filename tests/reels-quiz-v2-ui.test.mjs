@@ -253,3 +253,30 @@ test("long post-quiz clips reveal CTA at 1/3 watched while short Q1-Q7 clips sta
   assert.equal(skipBtn.classList.contains("delayed-hide"), false);
   assert.equal(app.state.phase, "video");
 });
+
+test("post-quiz progress bar shows Accomplished on report1 and 1/3-3/3 booking progress afterwards", () => {
+  const { document, app } = mountQuiz("?reel=r01&dev=1");
+  app.state.paidLocked = true;
+  const label = () => document.getElementById("progLabel").textContent;
+  const fillW = () => document.getElementById("progFill").style.width;
+
+  app.goStep("report1", "panel");
+  assert.equal(label(), "✓ 已完成自測");
+  assert.equal(fillW(), "100%");
+
+  app.goStep("offline_flow", "panel");
+  assert.equal(label(), "預約進度 1/3");
+  assert.equal(fillW(), "34%");
+
+  app.goStep("booking", "panel");
+  assert.equal(label(), "預約進度 2/3");
+  assert.equal(fillW(), "68%");
+
+  app.goStep("booking_done", "panel");
+  assert.equal(label(), "預約進度 3/3");
+  assert.equal(fillW(), "92%");
+
+  app.goStep("post_whatsapp", "panel");
+  assert.equal(label(), "✓ 預約流程完成");
+  assert.equal(fillW(), "100%");
+});

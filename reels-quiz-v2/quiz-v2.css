@@ -968,6 +968,97 @@ body.dev-mode .hud-row { display: flex; }
   background: #D97706;
   color: #FFFFFF;
 }
+.btn-primary-stack {
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  line-height: 1.25;
+}
+.btn-primary-stack small {
+  font-size: 13.5px;
+  font-weight: 700;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+.group-cta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.group-cta-btn {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 13px;
+  border-radius: 16px;
+  background: var(--item-bg);
+  border: 1.5px solid var(--item-border);
+  text-decoration: none;
+  color: var(--ink-main);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+.group-cta-btn.group-wa {
+  border-color: rgba(22, 163, 74, 0.45);
+  background: rgba(240, 253, 244, 0.92);
+}
+.group-cta-btn.group-fb {
+  border-color: rgba(37, 99, 235, 0.42);
+  background: rgba(239, 246, 255, 0.92);
+}
+body.theme-dark .group-cta-btn.group-wa {
+  background: rgba(20, 83, 45, 0.45);
+  border-color: rgba(74, 222, 128, 0.45);
+}
+body.theme-dark .group-cta-btn.group-fb {
+  background: rgba(30, 58, 138, 0.45);
+  border-color: rgba(96, 165, 250, 0.45);
+}
+.group-cta-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+.group-cta-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.group-cta-copy strong {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--ink-main);
+}
+.group-cta-copy small {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-muted);
+}
+.group-cta-pill {
+  flex: none;
+  white-space: nowrap;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+.group-wa .group-cta-pill {
+  background: #16A34A;
+}
+.group-fb .group-cta-pill {
+  background: #2563EB;
+}
 .ratio-head {
   display: flex;
   justify-content: space-between;

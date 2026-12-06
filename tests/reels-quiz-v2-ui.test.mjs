@@ -315,3 +315,24 @@ test("after WhatsApp booking is sent, user enters terminal state with read-only 
   assert.match(document.getElementById("panelFooter").textContent, /返回預約終點頁/);
   assert.doesNotMatch(document.getElementById("panelFooter").textContent, /線下見面流程/);
 });
+
+test("report1 has no premature group CTA; booking has lowlight decline link with granular funnel tracking", () => {
+  const { document, app } = mountQuiz("?reel=r01");
+  app.state.answers.yesNo = { q2_1: "yes" };
+  app.state.paidLocked = true;
+
+  app.goStep("report1", "panel");
+  assert.doesNotMatch(document.getElementById("panelBody").textContent, /暫未預約/);
+
+  app.goStep("booking", "panel");
+  const lowlightBtn = document.querySelector(".link-lowlight");
+  assert.ok(lowlightBtn);
+  assert.match(lowlightBtn.textContent, /暫時未想預約/);
+  lowlightBtn.click();
+  assert.equal(app.state.step, "group_exit");
+
+  const events = app.tracker.getLogs().map(l => l.event);
+  assert.ok(events.includes("step_report1_panel"));
+  assert.ok(events.includes("step_booking_panel"));
+  assert.ok(events.includes("booking_decline_to_group"));
+});

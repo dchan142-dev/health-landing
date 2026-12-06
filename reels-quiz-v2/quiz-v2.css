@@ -1249,6 +1249,22 @@ body.theme-dark .flow-card-icon {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+.link-lowlight {
+  background: transparent;
+  border: none;
+  color: var(--ink-muted);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 4px 6px 2px;
+  cursor: pointer;
+  opacity: 0.78;
+  text-align: center;
+}
+.link-lowlight:hover {
+  opacity: 1;
+}
 
 .video-unavailable { background: radial-gradient(ellipse at 28% 22%, #4a847b, #123f42 64%, #072426); }
 .video-status {

@@ -14,9 +14,9 @@ const V2_CUSTOM_CLIPS = new Set([
 const STORAGE_TTL_MS = 48 * 60 * 60 * 1000;
 const STEP_ORDER = ["welcome", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "review", "checkout", "report1", "offline_flow", "booking", "booking_done", "post_whatsapp"];
 const YES_NO_KEYS = ["q2", "q3", "q4", "q5", "q6"];
-const REPORT_STEPS = new Set(["report1", "offline_flow", "booking", "booking_done", "post_whatsapp", "report_anchor"]);
-const SAVED_STEPS = new Set([...STEP_ORDER, "safety_stop", "no_need_exit", "report_anchor"]);
-const NO_VIDEO_STEPS = new Set(["checkout", "booking_done", "post_whatsapp", "no_need_exit", "report_anchor"]);
+const REPORT_STEPS = new Set(["report1", "offline_flow", "booking", "booking_done", "post_whatsapp", "report_anchor", "group_exit"]);
+const SAVED_STEPS = new Set([...STEP_ORDER, "safety_stop", "no_need_exit", "report_anchor", "group_exit"]);
+const NO_VIDEO_STEPS = new Set(["checkout", "booking_done", "post_whatsapp", "no_need_exit", "report_anchor", "group_exit"]);
 const TERMINAL_STEPS = new Set(["post_whatsapp", "report_anchor"]);
 const LONG_VIDEO_STEPS = new Set(["safety_stop", "review", "report1", "offline_flow", "booking"]);
 
@@ -176,6 +176,10 @@ export function getStepVisualMeta(step, ynIndex = 0) {
     itemIdx = TOTAL_QUIZ_ITEMS;
     paletteIdx = 4;
     label = "報告存檔頁";
+  } else if (step === "group_exit") {
+    itemIdx = TOTAL_QUIZ_ITEMS;
+    paletteIdx = 2;
+    label = "交流群組";
   } else {
     itemIdx = TOTAL_QUIZ_ITEMS;
     paletteIdx = 4;
@@ -189,7 +193,7 @@ export function getStepVisualMeta(step, ynIndex = 0) {
 const STEP_PROGRESS = {
   welcome: 6, q1: 16, q2: 28, q3: 42, q4: 56, q5: 68, q6: 78,
   safety_stop: 82, q7: 86, review: 92, no_need_exit: 100, checkout: 96,
-  report1: 100, offline_flow: 34, booking: 68, booking_done: 90, post_whatsapp: 95, report_anchor: 100,
+  report1: 100, offline_flow: 34, booking: 68, booking_done: 90, post_whatsapp: 95, report_anchor: 100, group_exit: 100,
 };
 
 export function getEffectiveDuration(clipKey, rawDuration) {
@@ -321,8 +325,8 @@ export function initQuizV2(win = window) {
       : `<div class="mock-log-item">尚無事件紀錄</div>`;
   }
 
-  function track(event) {
-    tracker.track(event, { reelId: state.reelId, axis: state.axis, step: state.step });
+  function track(event, extra = {}) {
+    tracker.track(event, { reelId: state.reelId, axis: state.axis, step: state.step, ...extra });
     refreshMockLog();
   }
 
@@ -739,7 +743,7 @@ export function initQuizV2(win = window) {
           歡迎先加入我哋嘅免費健康交流群組，平時睇下實用健康貼士同直播分享；將來如果自己或屋企人有需要，隨時歡迎再做評估！
         </div>
         <div class="group-cta-stack">
-          <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa">
+          <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa" data-click="onGroupLinkClick" data-arg1="wa">
             <span class="group-cta-icon" aria-hidden="true">💬</span>
             <span class="group-cta-copy">
               <strong>WhatsApp 健康交流群組</strong>
@@ -747,7 +751,7 @@ export function initQuizV2(win = window) {
             </span>
             <span class="group-cta-pill">加入 →</span>
           </a>
-          <a href="https://www.facebook.com/share/g/1CCM9AMEyw/" target="_blank" rel="noopener" class="group-cta-btn group-fb">
+          <a href="https://www.facebook.com/share/g/1CCM9AMEyw/" target="_blank" rel="noopener" class="group-cta-btn group-fb" data-click="onGroupLinkClick" data-arg1="fb">
             <span class="group-cta-icon" aria-hidden="true">📘</span>
             <span class="group-cta-copy">
               <strong>Facebook 健康交流群組</strong>
@@ -885,16 +889,6 @@ export function initQuizV2(win = window) {
           🎁 <strong>預約見面即贈完整 PDF 報告</strong><br/>
           完成下一步並經 WhatsApp 專人確認見面預約後，即會送上 PDF 報告留底。
         </div>
-        <div class="group-cta-stack">
-          <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa">
-            <span class="group-cta-icon" aria-hidden="true">💬</span>
-            <span class="group-cta-copy">
-              <strong>暫未預約？先加入 WhatsApp 健康群組</strong>
-              <small>每週健康貼士及直播通知</small>
-            </span>
-            <span class="group-cta-pill">加入 →</span>
-          </a>
-        </div>
       `;
       footer.innerHTML = `
         <button type="button" class="btn-primary" data-click="goStep" data-arg1="offline_flow" data-arg2="video">下一步：了解首次線下見面流程 →</button>
@@ -953,9 +947,47 @@ export function initQuizV2(win = window) {
           請留意 WhatsApp 專人回覆確認預約。
         </div>
       `;
+      footer.innerHTML = state.bookingSent
+        ? `
+          <button type="button" class="btn-primary" data-click="goStep" data-arg1="post_whatsapp" data-arg2="panel">← 返回預約終點頁</button>
+          <a href="https://wa.me/85298788564?text=${followUpText}" target="_blank" rel="noopener" class="btn-secondary" data-click="onFollowUpClick">💬 未收到回覆？再次 WhatsApp 跟進</a>
+        `
+        : `
+          <button type="button" class="btn-primary" data-click="goStep" data-arg1="group_exit" data-arg2="panel">← 返回健康交流群組</button>
+        `;
+      return;
+    }
+
+    // 暫不預約分流終點頁（由預約頁底部 lowlight 連結進入：不強迫預約，提供免費群組及唯讀報告存檔）
+    if (s === "group_exit") {
+      badge.textContent = "健康交流群組";
+      title.textContent = "暫時未預約？歡迎先加入交流群組";
+      body.innerHTML = `
+        <div class="info-box">
+          完全無問題！你可以先加入我哋嘅免費健康交流群組，平時睇下健康貼士同直播分享；隨時想進一步了解或重溫報告都可以返嚟睇。
+        </div>
+        <div class="group-cta-stack">
+          <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa" data-click="onGroupLinkClick" data-arg1="wa">
+            <span class="group-cta-icon" aria-hidden="true">💬</span>
+            <span class="group-cta-copy">
+              <strong>WhatsApp 健康交流群組</strong>
+              <small>每週健康貼士及直播通知</small>
+            </span>
+            <span class="group-cta-pill">加入 →</span>
+          </a>
+          <a href="https://www.facebook.com/share/g/1CCM9AMEyw/" target="_blank" rel="noopener" class="group-cta-btn group-fb" data-click="onGroupLinkClick" data-arg1="fb">
+            <span class="group-cta-icon" aria-hidden="true">📘</span>
+            <span class="group-cta-copy">
+              <strong>Facebook 健康交流群組</strong>
+              <small>專題分享及直播精華重溫</small>
+            </span>
+            <span class="group-cta-pill">加入 →</span>
+          </a>
+        </div>
+      `;
       footer.innerHTML = `
-        <button type="button" class="btn-primary" data-click="goStep" data-arg1="post_whatsapp" data-arg2="panel">← 返回預約終點頁</button>
-        <a href="https://wa.me/85298788564?text=${followUpText}" target="_blank" rel="noopener" class="btn-secondary">💬 未收到回覆？再次 WhatsApp 跟進</a>
+        <button type="button" class="btn-primary" data-click="goStep" data-arg1="report_anchor" data-arg2="panel">📊 重溫我的 4 軸分析報告</button>
+        <button type="button" class="btn-secondary" data-click="goStep" data-arg1="booking" data-arg2="panel">← 改變主意，返回揀選會面時段</button>
       `;
       return;
     }
@@ -1040,6 +1072,7 @@ export function initQuizV2(win = window) {
           <button type="button" class="btn-secondary" data-click="goStep" data-arg1="offline_flow" data-arg2="panel">← 返回流程圖</button>
           <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重溫影片</button>
         </div>
+        <button type="button" class="link-lowlight" data-click="declineBookingToGroup">暫時未想預約，先加入健康交流群組</button>
       `;
       return;
     }
@@ -1094,7 +1127,7 @@ export function initQuizV2(win = window) {
           已登記意向：<strong>${state.booking.loc}區 · ${state.booking.dateLabel} · ${state.booking.time}</strong>
         </div>
         <div class="group-cta-stack">
-          <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa">
+          <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa" data-click="onGroupLinkClick" data-arg1="wa">
             <span class="group-cta-icon" aria-hidden="true">💬</span>
             <span class="group-cta-copy">
               <strong>WhatsApp 健康交流群組</strong>
@@ -1102,7 +1135,7 @@ export function initQuizV2(win = window) {
             </span>
             <span class="group-cta-pill">加入 →</span>
           </a>
-          <a href="https://www.facebook.com/share/g/1CCM9AMEyw/" target="_blank" rel="noopener" class="group-cta-btn group-fb">
+          <a href="https://www.facebook.com/share/g/1CCM9AMEyw/" target="_blank" rel="noopener" class="group-cta-btn group-fb" data-click="onGroupLinkClick" data-arg1="fb">
             <span class="group-cta-icon" aria-hidden="true">📘</span>
             <span class="group-cta-copy">
               <strong>Facebook 健康交流群組</strong>
@@ -1114,7 +1147,7 @@ export function initQuizV2(win = window) {
       `;
       footer.innerHTML = `
         <button type="button" class="btn-primary" data-click="goStep" data-arg1="report_anchor" data-arg2="panel">📊 重溫我的 4 軸分析報告</button>
-        <a href="https://wa.me/85298788564?text=${followUpText}" target="_blank" rel="noopener" class="btn-secondary">💬 未收到回覆？再次 WhatsApp 跟進</a>
+        <a href="https://wa.me/85298788564?text=${followUpText}" target="_blank" rel="noopener" class="btn-secondary" data-click="onFollowUpClick">💬 未收到回覆？再次 WhatsApp 跟進</a>
       `;
     }
   }
@@ -1152,9 +1185,13 @@ export function initQuizV2(win = window) {
     }
     applyPhaseUI();
 
+    track(`step_${step}_${effectivePhase}`);
     if (step === "q1") track("q1_enter");
+    if (step === "review" && evaluateAxesV2(state.axis, state.answers).isLowSignal) track("review_zero_signal_blocked");
     if (step === "checkout" && effectivePhase === "panel") track("step9_unlock_form");
     if (step === "booking") track("step12_booking");
+    if (step === "report_anchor") track("report_anchor_view");
+    if (step === "no_need_exit") track("no_need_exit_enter");
 
     const clipKey = getStepClipKey(step);
     if (effectivePhase === "video") {
@@ -1175,6 +1212,7 @@ export function initQuizV2(win = window) {
       return;
     }
     state.phase = "panel";
+    track(`step_${state.step}_panel`);
     saveTabState();
     if (YES_NO_GROUPS[state.step] || state.step === "q1" || state.step === "q7") {
       videoEl?.pause?.();
@@ -1186,6 +1224,7 @@ export function initQuizV2(win = window) {
   }
 
   function replayStepVideo() {
+    track(`replay_${state.step}`);
     if (videoEl) {
       try { videoEl.currentTime = 0; } catch {}
     }
@@ -1201,7 +1240,7 @@ export function initQuizV2(win = window) {
     const opt = meta.q1Opts[Number(idxStr)];
     if (!opt) return;
     state.answers.q1 = opt.val;
-    track("q1_submit");
+    track("q1_submit", { value: opt.short || opt.val });
     saveTabState();
     if (state.editingFromReview) {
       state.editingFromReview = false;
@@ -1241,6 +1280,7 @@ export function initQuizV2(win = window) {
     if (!group) return;
     const normVal = normalizeAnswerState(valOrBool) || "no";
     state.answers.yesNo[itemId] = normVal;
+    track(`ans_${itemId}_${normVal}`, { itemId, value: normVal });
     saveTabState();
 
     const finishMove = () => {
@@ -1282,13 +1322,14 @@ export function initQuizV2(win = window) {
     const opt = Q7_GOAL.opts[Number(idxStr)];
     if (!opt) return;
     state.answers.q7 = opt.val;
-    track("q7_submit");
+    track("q7_submit", { value: opt.short || opt.val });
     saveTabState();
     state.editingFromReview = false;
     goStep("review", "video");
   }
 
   function editFromReview(targetStep) {
+    track(`review_edit_${targetStep}`, { targetStep });
     state.editingFromReview = true;
     goStep(targetStep, "panel");
   }
@@ -1372,6 +1413,7 @@ export function initQuizV2(win = window) {
   function selectDistrict(loc) {
     if (!DISTRICTS.includes(loc)) return;
     state.booking.loc = loc;
+    track(`booking_loc_${loc}`, { loc });
     saveTabState();
     renderPanel();
   }
@@ -1385,17 +1427,20 @@ export function initQuizV2(win = window) {
       dateLabel: found.label,
       time: found.slots.includes(state.booking.time) ? state.booking.time : found.slots[0],
     });
+    track("booking_date_select", { date: found.iso });
     saveTabState();
     renderPanel();
   }
 
   function selectBookingSlot(slot) {
     state.booking.time = slot;
+    track("booking_slot_select", { slot });
     saveTabState();
     renderPanel();
   }
 
   function confirmBookingSubmit() {
+    track("booking_submit_intent", { loc: state.booking.loc, date: state.booking.date, time: state.booking.time });
     tracker.recordSubmission("booking_intent", {
       submissionId: state.submissionId,
       reelId: state.reelId,
@@ -1403,6 +1448,19 @@ export function initQuizV2(win = window) {
     });
     saveTabState();
     goStep("booking_done", "panel");
+  }
+
+  function declineBookingToGroup() {
+    track("booking_decline_to_group");
+    goStep("group_exit", "panel");
+  }
+
+  function onFollowUpClick() {
+    track("wa_followup_click");
+  }
+
+  function onGroupLinkClick(platform) {
+    track(`group_${platform}_click`, { platform });
   }
 
   function onWhatsAppBookingClicked() {
@@ -1454,6 +1512,7 @@ export function initQuizV2(win = window) {
 
   function toggleMuteVideo() {
     state.unmuted = !state.unmuted;
+    track(state.unmuted ? "video_unmute" : "video_mute");
     syncMuteUI();
     saveTabState();
   }
@@ -1462,6 +1521,7 @@ export function initQuizV2(win = window) {
     const cycle = [1, 1.5, 2, 0.8];
     const next = cycle[(cycle.indexOf(state.rate) + 1) % cycle.length];
     state.rate = next;
+    track(`video_speed_${next}`, { rate: next });
     syncSpeedUI();
     saveTabState();
   }
@@ -1546,6 +1606,7 @@ export function initQuizV2(win = window) {
     selectQ1, answerYesNo, prevYesNoItem, selectQ7, editFromReview,
     setUserField, toggleMeetingConsent, toggleMarketingConsent, unlockReportNow,
     selectDistrict, selectBookingDate, selectBookingSlot, confirmBookingSubmit,
+    declineBookingToGroup, onFollowUpClick, onGroupLinkClick,
     onWhatsAppBookingClicked, goStep,
   };
 

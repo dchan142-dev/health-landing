@@ -814,7 +814,8 @@ export function initQuizV2(win = window) {
         ${unsureBoxHtml}
         ${bmiHtml}
         <div class="warn-box">
-          🎁 想領取【完整問卷分析報告 PDF 版】留底保存？完成下一步會面地區預約確認即可領取。
+          🎁 <strong>正式預約見面即贈【完整個人問卷分析報告 PDF 版】：</strong><br/>
+          完成下一步揀選意向會面地區及時段，並經 WhatsApp 專人回覆<strong>正式落實見面時間及地點</strong>後，團隊即會經 WhatsApp 送上專屬 PDF 報告畀你留底。
         </div>
       `;
       footer.innerHTML = `
@@ -910,7 +911,7 @@ export function initQuizV2(win = window) {
       badge.textContent = "已登記預約意向";
       title.textContent = "✅ 請經 WhatsApp 確認見面預約";
       const waText = encodeURIComponent(
-        `你好 Duncan，我已完成個人健康自測，想確認線下見面預約並領取個人問卷分析報告 PDF 版。\n` +
+        `你好 Duncan，我已完成個人健康自測，想預約線下見面了解詳情，落實見面安排後領取個人問卷分析報告 PDF 版。\n` +
         `稱呼：${state.user.name.trim()}\n` +
         `意向會面地區：${state.booking.loc}\n` +
         `意向日期：${state.booking.date}\n` +
@@ -927,8 +928,8 @@ export function initQuizV2(win = window) {
           確認電郵：<strong>${escapeHtml(state.user.email)}</strong>
         </div>
         <div class="warn-box">
-          🎁 <strong>完成 WhatsApp 確認預約即領取：</strong><br/>
-          請在 WhatsApp 按「傳送」。確認見面預約後，會經 WhatsApp 送返一份【個人問卷分析報告 PDF 版】畀你留底保存。
+          🎁 <strong>正式落實見面預約即獲贈 PDF 報告：</strong><br/>
+          請於 WhatsApp 按「傳送」。待團隊人工回覆與你<strong>正式確認見面日期、時間及地點</strong>後，即會經 WhatsApp 送上【完整個人問卷分析報告 PDF 版】畀你保存，方便見面時一齊對照跟進。
         </div>
       `;
       footer.innerHTML = `
@@ -944,7 +945,7 @@ export function initQuizV2(win = window) {
       title.textContent = "請喺 WhatsApp 傳送預約訊息";
       body.innerHTML = `
         <div class="info-box">
-          請確認已喺 WhatsApp 按「傳送」預約訊息。<strong>預約須待 WhatsApp 人工回覆確認，先算正式落實時間同地點。</strong><br/><br/>
+          請確認已喺 WhatsApp 按「傳送」預約訊息。<strong>預約須待團隊經 WhatsApp 人工回覆並正式落實見面時間同地點</strong>，正式確認預約後即會經 WhatsApp 送上【完整個人問卷分析報告 PDF 版】。<br/><br/>
           等候回覆期間，你可以返回重溫 <strong>4 軸分析報告</strong>，或者加入健康交流群組：
         </div>
         <div class="group-cta-stack">

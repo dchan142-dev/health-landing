@@ -165,8 +165,8 @@ export function getStepVisualMeta(step, ynIndex = 0) {
     label = "預約進度 3/3";
   } else if (step === "post_whatsapp") {
     itemIdx = TOTAL_QUIZ_ITEMS;
-    paletteIdx = 4;
-    label = "✓ 預約流程完成";
+    paletteIdx = 3;
+    label = "待 WhatsApp 確認";
   } else {
     itemIdx = TOTAL_QUIZ_ITEMS;
     paletteIdx = 4;
@@ -180,7 +180,7 @@ export function getStepVisualMeta(step, ynIndex = 0) {
 const STEP_PROGRESS = {
   welcome: 6, q1: 16, q2: 28, q3: 42, q4: 56, q5: 68, q6: 78,
   safety_stop: 82, q7: 86, review: 92, checkout: 96,
-  report1: 100, offline_flow: 34, booking: 68, booking_done: 92, post_whatsapp: 100,
+  report1: 100, offline_flow: 34, booking: 68, booking_done: 90, post_whatsapp: 95,
 };
 
 export function getEffectiveDuration(clipKey, rawDuration) {
@@ -944,8 +944,8 @@ export function initQuizV2(win = window) {
       title.textContent = "請喺 WhatsApp 傳送預約訊息";
       body.innerHTML = `
         <div class="info-box">
-          如果你已傳送訊息，收到後會盡快同你落實見面時間同地點。<br/><br/>
-          你依家可以返回重溫 <strong>4 軸分析報告</strong>，或者加入健康交流群組：
+          請確認已喺 WhatsApp 按「傳送」預約訊息。<strong>預約須待 WhatsApp 人工回覆確認，先算正式落實時間同地點。</strong><br/><br/>
+          等候回覆期間，你可以返回重溫 <strong>4 軸分析報告</strong>，或者加入健康交流群組：
         </div>
         <div class="group-cta-stack">
           <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa">

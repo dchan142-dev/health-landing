@@ -274,9 +274,9 @@ test("post-quiz progress bar shows Accomplished on report1 and 1/3-3/3 booking p
 
   app.goStep("booking_done", "panel");
   assert.equal(label(), "預約進度 3/3");
-  assert.equal(fillW(), "92%");
+  assert.equal(fillW(), "90%");
 
   app.goStep("post_whatsapp", "panel");
-  assert.equal(label(), "✓ 預約流程完成");
-  assert.equal(fillW(), "100%");
+  assert.equal(label(), "待 WhatsApp 確認");
+  assert.equal(fillW(), "95%");
 });

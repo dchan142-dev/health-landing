@@ -887,14 +887,17 @@ export function initQuizV2(win = window) {
       body.innerHTML = `
         <div class="flow-wrap">
           ${OFFLINE_STEPS.map((fs, i) => `
-            <div class="flow-node">
+            <div class="flow-node flow-step-${i + 1}">
               <div class="flow-rail">
                 <div class="flow-dot">${i + 1}</div>
                 ${i < OFFLINE_STEPS.length - 1 ? '<div class="flow-line"></div>' : ""}
               </div>
               <div class="flow-card">
-                <div class="flow-card-title">${fs.t}</div>
-                <div class="flow-card-sub">${fs.s}</div>
+                <div class="flow-card-copy">
+                  <div class="flow-card-title">${fs.t}</div>
+                  <div class="flow-card-sub">${fs.s}</div>
+                </div>
+                <div class="flow-card-icon" aria-hidden="true">${fs.icon || "✓"}</div>
               </div>
             </div>
           `).join("")}

@@ -750,17 +750,31 @@ export function initQuizV2(win = window) {
       const barsHtml = evalRes.sortedIds.map((k, idx) => {
         const m = AXES_META[k];
         const pct = evalRes.ratios[k];
+        const isTopAlert = idx === 0 && !evalRes.isLowSignal;
+        const isSecondaryWatch = idx === 1 && !evalRes.isLowSignal && pct >= 20;
+        const barBg = isTopAlert
+          ? "linear-gradient(90deg, #DC2626 0%, #EF4444 100%)"
+          : isSecondaryWatch
+            ? "linear-gradient(90deg, #D97706 0%, #F59E0B 100%)"
+            : evalRes.isLowSignal
+              ? "#0D9488"
+              : "#94A3B8";
         return `
-          <div class="ratio-card ${idx === 0 && !evalRes.isLowSignal ? "top-winner" : ""}">
-            <div class="ratio-head"><span>${idx === 0 && !evalRes.isLowSignal ? "★ " : ""}${m.name}</span><span>${pct}%</span></div>
-            <div class="ratio-track"><div class="ratio-fill" style="width:${pct}%;background:${m.color};"></div></div>
+          <div class="ratio-card ${isTopAlert ? "top-winner" : isSecondaryWatch ? "secondary-watch" : ""}">
+            <div class="ratio-head"><span>${isTopAlert ? "⚠️ " : ""}${m.name}</span><span>${pct}%</span></div>
+            <div class="ratio-track"><div class="ratio-fill" style="width:${pct}%;background:${barBg};"></div></div>
           </div>
         `;
       }).join("");
+      const bmiIsDanger = bmiInfo && bmiInfo.bmi >= 25.0;
+      const bmiIsWarn = bmiInfo && (bmiInfo.bmi >= 23.0 && bmiInfo.bmi < 25.0 || bmiInfo.bmi < 18.5);
       const bmiHtml = bmiInfo ? `
-        <div class="info-box" style="border-color:${bmiInfo.color};">
-          <div style="font-size:15.5px;margin-bottom:3px;">香港華人標準 BMI：<strong>${bmiInfo.bmi}</strong>（${bmiInfo.status}）</div>
-          <div style="font-size:14px;color:var(--ink-sub);">${bmiInfo.risk}</div>
+        <div class="info-box bmi-card ${bmiIsDanger ? "bmi-danger" : bmiIsWarn ? "bmi-warn" : ""}" style="${!bmiIsDanger && !bmiIsWarn ? `border-color:${bmiInfo.color};` : ""}">
+          <div class="bmi-head">
+            <span>${bmiIsDanger || bmiIsWarn ? "⚠️ " : ""}香港華人標準 BMI：<strong>${bmiInfo.bmi}</strong></span>
+            <span class="bmi-pill">${bmiInfo.status}</span>
+          </div>
+          <div style="font-size:14px;${bmiIsDanger || bmiIsWarn ? "font-weight:700;" : "color:var(--ink-sub);"}">${bmiInfo.risk}</div>
         </div>
       ` : "";
       const summaryBoxText = evalRes.isLowSignal

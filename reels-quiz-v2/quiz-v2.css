@@ -1044,17 +1044,6 @@ body.theme-dark .group-cta-btn.group-fb {
 .group-fb .group-cta-pill {
   background: #2563EB;
 }
-.hl-key {
-  background: rgba(15, 92, 94, 0.14);
-  color: #093F40;
-  padding: 1px 6px;
-  border-radius: 6px;
-  font-weight: 900;
-}
-body.theme-dark .hl-key {
-  background: rgba(45, 212, 191, 0.24);
-  color: #CCFBF1;
-}
 .ratio-head {
   display: flex;
   justify-content: space-between;

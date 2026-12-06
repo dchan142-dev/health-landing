@@ -870,7 +870,7 @@ export function initQuizV2(win = window) {
         ${bmiHtml}
         <div class="warn-box">
           🎁 <strong>預約見面即贈完整 PDF 報告</strong><br/>
-          完成下一步並經 WhatsApp 專人<span class="hl-key">成功確認預約後</span>，即會送上 PDF 留底。
+          完成下一步並經 WhatsApp 專人確認見面預約後，即會送上 PDF 報告留底。
         </div>
       `;
       footer.innerHTML = `
@@ -989,7 +989,7 @@ export function initQuizV2(win = window) {
           <strong>接下來喺 WhatsApp 會點做：</strong><br/>
           1. 按下方打開 WhatsApp 並按「傳送」<br/>
           2. 專人回覆同你落實見面時間同地點<br/>
-          3. <span class="hl-key">成功確認預約後，才會送上 PDF 報告</span>
+          3. 確認預約後，即會經 WhatsApp 送上 PDF 報告
         </div>
       `;
       footer.innerHTML = `

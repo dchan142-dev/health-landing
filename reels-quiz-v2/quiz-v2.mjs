@@ -17,6 +17,17 @@ const YES_NO_KEYS = ["q2", "q3", "q4", "q5", "q6"];
 const REPORT_STEPS = new Set(["report1", "offline_flow", "booking", "booking_done", "post_whatsapp"]);
 const SAVED_STEPS = new Set([...STEP_ORDER, "safety_stop"]);
 const NO_VIDEO_STEPS = new Set(["checkout", "booking_done", "post_whatsapp"]);
+const LONG_VIDEO_STEPS = new Set(["safety_stop", "review", "report1", "offline_flow", "booking"]);
+
+export function getCtaRevealThreshold(step, effectiveDur) {
+  if (!Number.isFinite(effectiveDur) || effectiveDur <= 0) return Infinity;
+  if (step === "q1" || step === "q7" || Boolean(YES_NO_GROUPS[step])) return Infinity;
+  const nearEnd = Math.max(0.5, effectiveDur - 0.85);
+  if (LONG_VIDEO_STEPS.has(step)) {
+    return Math.min(nearEnd, Math.max(2, effectiveDur / 3));
+  }
+  return nearEnd;
+}
 
 const STEP_PROGRESS = {
   welcome: 6, q1: 16, q2: 28, q3: 42, q4: 56, q5: 68, q6: 78,
@@ -783,8 +794,10 @@ export function initQuizV2(win = window) {
     if (YES_NO_GROUPS[step]) state.ynIndex = 0;
 
     saveTabState();
+    if (effectivePhase === "panel") {
+      renderPanel();
+    }
     applyPhaseUI();
-    renderPanel();
 
     if (step === "q1") track("q1_enter");
     if (step === "checkout" && effectivePhase === "panel") track("step9_unlock_form");
@@ -815,8 +828,8 @@ export function initQuizV2(win = window) {
     } else {
       playBlurredBackgroundLoop();
     }
-    applyPhaseUI();
     renderPanel();
+    applyPhaseUI();
   }
 
   function replayStepVideo() {
@@ -1149,7 +1162,7 @@ export function initQuizV2(win = window) {
     if (state.phase !== "video" || videoEl.seeking) return;
     const effectiveDur = getEffectiveDuration(state.currentClipKey, videoEl.duration);
     if (!effectiveDur) return;
-    const revealAt = Math.max(0.5, effectiveDur - 0.85);
+    const revealAt = getCtaRevealThreshold(state.step, effectiveDur);
     if (videoEl.currentTime >= revealAt) revealVideoCta();
     if (videoEl.currentTime >= effectiveDur - 0.05) {
       if (CLIP_TRIM_SECONDS[state.currentClipKey]) {
@@ -1213,8 +1226,10 @@ export function initQuizV2(win = window) {
   track("page_view");
   syncMuteUI();
   syncSpeedUI();
+  if (state.phase === "panel") {
+    renderPanel();
+  }
   applyPhaseUI();
-  renderPanel();
   if (state.phase === "video") {
     resetVideoCtaGuard();
     loadClipFile(getStepClipKey(state.step), true);

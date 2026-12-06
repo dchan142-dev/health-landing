@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
-import { getEffectiveDuration, createMockTracker, initQuizV2 } from "../reels-quiz-v2/quiz-v2.mjs";
+import { getEffectiveDuration, getCtaRevealThreshold, createMockTracker, initQuizV2 } from "../reels-quiz-v2/quiz-v2.mjs";
 
 const htmlSource = readFileSync(new URL("../reels-quiz-v2/index.html", import.meta.url), "utf8");
 
@@ -193,4 +193,49 @@ test("sessionStorage restore enforces safety_stop on red flags and preserves edi
   assert.equal(app2.state.editingFromReview, true);
   app2.answerYesNo("q2_4", true, true);
   assert.equal(app2.state.step, "review");
+});
+
+test("video transitions do not flash incoming question or report panel before video ends", () => {
+  const { document, app } = mountQuiz("?reel=r01&dev=1");
+  app.goStep("q2", "panel");
+  assert.match(document.getElementById("stepBadge").textContent, /問題 2/);
+
+  // Advancing from Q2 panel to Q3 video must hide panel immediately without rendering Q3 into DOM
+  app.goStep("q3", "video");
+  assert.equal(document.getElementById("glassPanel").classList.contains("hidden-phase"), true);
+  assert.doesNotMatch(document.getElementById("stepBadge").textContent, /問題 3/);
+
+  // Completing checkout and entering report1 video must not flash report1 content before video plays
+  app.state.paidLocked = true;
+  app.goStep("checkout", "panel");
+  assert.match(document.getElementById("stepBadge").textContent, /最後一步/);
+  app.goStep("report1", "video");
+  assert.equal(document.getElementById("glassPanel").classList.contains("hidden-phase"), true);
+  assert.doesNotMatch(document.getElementById("stepBadge").textContent, /個人初步分析報告/);
+});
+
+test("long post-quiz clips reveal CTA at 1/3 watched while short Q1-Q7 clips stay suppressed", () => {
+  const { window, document, app } = mountQuiz("?reel=r01&dev=1");
+  const video = document.getElementById("duncanVideo");
+  const skipBtn = document.getElementById("skipVideoBtn");
+
+  assert.equal(getCtaRevealThreshold("report1", 24), 8);
+  assert.equal(getCtaRevealThreshold("offline_flow", 30), 10);
+  assert.equal(getCtaRevealThreshold("q2", 6), Infinity);
+
+  app.state.paidLocked = true;
+  Object.defineProperty(video, "duration", { configurable: true, value: 24 });
+  Object.defineProperty(video, "seeking", { configurable: true, value: false });
+
+  app.goStep("report1", "video");
+  assert.equal(skipBtn.classList.contains("delayed-hide"), true);
+
+  video.currentTime = 7;
+  video.dispatchEvent(new window.Event("timeupdate"));
+  assert.equal(skipBtn.classList.contains("delayed-hide"), true);
+
+  video.currentTime = 8.1;
+  video.dispatchEvent(new window.Event("timeupdate"));
+  assert.equal(skipBtn.classList.contains("delayed-hide"), false);
+  assert.equal(app.state.phase, "video");
 });

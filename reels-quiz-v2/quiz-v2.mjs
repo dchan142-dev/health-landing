@@ -14,9 +14,10 @@ const V2_CUSTOM_CLIPS = new Set([
 const STORAGE_TTL_MS = 48 * 60 * 60 * 1000;
 const STEP_ORDER = ["welcome", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "review", "checkout", "report1", "offline_flow", "booking", "booking_done", "post_whatsapp"];
 const YES_NO_KEYS = ["q2", "q3", "q4", "q5", "q6"];
-const REPORT_STEPS = new Set(["report1", "offline_flow", "booking", "booking_done", "post_whatsapp"]);
-const SAVED_STEPS = new Set([...STEP_ORDER, "safety_stop", "no_need_exit"]);
-const NO_VIDEO_STEPS = new Set(["checkout", "booking_done", "post_whatsapp", "no_need_exit"]);
+const REPORT_STEPS = new Set(["report1", "offline_flow", "booking", "booking_done", "post_whatsapp", "report_anchor"]);
+const SAVED_STEPS = new Set([...STEP_ORDER, "safety_stop", "no_need_exit", "report_anchor"]);
+const NO_VIDEO_STEPS = new Set(["checkout", "booking_done", "post_whatsapp", "no_need_exit", "report_anchor"]);
+const TERMINAL_STEPS = new Set(["post_whatsapp", "report_anchor"]);
 const LONG_VIDEO_STEPS = new Set(["safety_stop", "review", "report1", "offline_flow", "booking"]);
 
 export function getCtaRevealThreshold(step, effectiveDur) {
@@ -171,6 +172,10 @@ export function getStepVisualMeta(step, ynIndex = 0) {
     itemIdx = TOTAL_QUIZ_ITEMS;
     paletteIdx = 3;
     label = "待 WhatsApp 確認";
+  } else if (step === "report_anchor") {
+    itemIdx = TOTAL_QUIZ_ITEMS;
+    paletteIdx = 4;
+    label = "報告存檔頁";
   } else {
     itemIdx = TOTAL_QUIZ_ITEMS;
     paletteIdx = 4;
@@ -184,7 +189,7 @@ export function getStepVisualMeta(step, ynIndex = 0) {
 const STEP_PROGRESS = {
   welcome: 6, q1: 16, q2: 28, q3: 42, q4: 56, q5: 68, q6: 78,
   safety_stop: 82, q7: 86, review: 92, no_need_exit: 100, checkout: 96,
-  report1: 100, offline_flow: 34, booking: 68, booking_done: 90, post_whatsapp: 95,
+  report1: 100, offline_flow: 34, booking: 68, booking_done: 90, post_whatsapp: 95, report_anchor: 100,
 };
 
 export function getEffectiveDuration(clipKey, rawDuration) {
@@ -253,6 +258,7 @@ export function initQuizV2(win = window) {
     ynIndex: 0,
     editingFromReview: false,
     paidLocked: false,
+    bookingSent: false,
     currentClipKey: "",
     localVideos: {},
     answers: { q1: "", yesNo: {}, q7: "" },
@@ -333,6 +339,7 @@ export function initQuizV2(win = window) {
         user: state.user,
         booking: state.booking,
         paidLocked: state.paidLocked,
+        bookingSent: state.bookingSent,
         unmuted: state.unmuted,
         rate: state.rate,
       }));
@@ -360,6 +367,7 @@ export function initQuizV2(win = window) {
       if (saved.user) state.user = { ...emptyUser, ...saved.user };
       if (saved.booking) state.booking = { ...state.booking, ...saved.booking };
       state.paidLocked = saved.paidLocked === true;
+      state.bookingSent = saved.bookingSent === true;
       state.unmuted = saved.unmuted !== false;
       state.rate = [1, 1.5, 2, 0.8].includes(saved.rate) ? saved.rate : 1;
       if (SAVED_STEPS.has(saved.step)) {
@@ -377,6 +385,10 @@ export function initQuizV2(win = window) {
         state.phase = "panel";
         state.paidLocked = false;
       }
+      if (state.bookingSent && !TERMINAL_STEPS.has(state.step)) {
+        state.step = "post_whatsapp";
+        state.phase = "panel";
+      }
       if (
         evaluateAxesV2(state.axis, state.answers).isLowSignal
         && (state.step === "checkout" || REPORT_STEPS.has(state.step))
@@ -384,6 +396,7 @@ export function initQuizV2(win = window) {
         state.step = "review";
         state.phase = "panel";
         state.paidLocked = false;
+        state.bookingSent = false;
       }
     } catch {
       // Corrupted state is ignored safely.
@@ -872,10 +885,77 @@ export function initQuizV2(win = window) {
           🎁 <strong>預約見面即贈完整 PDF 報告</strong><br/>
           完成下一步並經 WhatsApp 專人確認見面預約後，即會送上 PDF 報告留底。
         </div>
+        <div class="group-cta-stack">
+          <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa">
+            <span class="group-cta-icon" aria-hidden="true">💬</span>
+            <span class="group-cta-copy">
+              <strong>暫未預約？先加入 WhatsApp 健康群組</strong>
+              <small>每週健康貼士及直播通知</small>
+            </span>
+            <span class="group-cta-pill">加入 →</span>
+          </a>
+        </div>
       `;
       footer.innerHTML = `
         <button type="button" class="btn-primary" data-click="goStep" data-arg1="offline_flow" data-arg2="video">下一步：了解首次線下見面流程 →</button>
         <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重溫報告解讀影片</button>
+      `;
+      return;
+    }
+
+    // 唯讀報告存檔頁（已發送 WhatsApp 預約後嘅 Anchor Page：純睇報告，無影片、無再預約循環）
+    if (s === "report_anchor") {
+      const evalRes = evaluateAxesV2(state.axis, state.answers);
+      const winAxis = evalRes.winner;
+      const bmiInfo = computeBMI(state.user.heightCm, state.user.weightKg);
+      badge.textContent = "個人報告存檔（唯讀）";
+      title.textContent = `首要核心火頭：${winAxis.name}`;
+      const barsHtml = evalRes.sortedIds.map((k, idx) => {
+        const m = AXES_META[k];
+        const pct = evalRes.ratios[k];
+        const isTopAlert = idx === 0 && !evalRes.isLowSignal;
+        const isSecondaryWatch = idx === 1 && !evalRes.isLowSignal && pct >= 20;
+        const barBg = isTopAlert
+          ? "linear-gradient(90deg, #DC2626 0%, #EF4444 100%)"
+          : isSecondaryWatch
+            ? "linear-gradient(90deg, #D97706 0%, #F59E0B 100%)"
+            : "#94A3B8";
+        return `
+          <div class="ratio-card ${isTopAlert ? "top-winner" : isSecondaryWatch ? "secondary-watch" : ""}">
+            <div class="ratio-head"><span>${isTopAlert ? "⚠️ " : ""}${m.name}</span><span>${pct}%</span></div>
+            <div class="ratio-track"><div class="ratio-fill" style="width:${pct}%;background:${barBg};"></div></div>
+          </div>
+        `;
+      }).join("");
+      const bmiIsDanger = bmiInfo && bmiInfo.bmi >= 25.0;
+      const bmiIsWarn = bmiInfo && (bmiInfo.bmi >= 23.0 && bmiInfo.bmi < 25.0 || bmiInfo.bmi < 18.5);
+      const bmiHtml = bmiInfo ? `
+        <div class="info-box bmi-card ${bmiIsDanger ? "bmi-danger" : bmiIsWarn ? "bmi-warn" : ""}" style="${!bmiIsDanger && !bmiIsWarn ? `border-color:${bmiInfo.color};` : ""}">
+          <div class="bmi-head">
+            <span>${bmiIsDanger || bmiIsWarn ? "⚠️ " : ""}香港華人標準 BMI：<strong>${bmiInfo.bmi}</strong></span>
+            <span class="bmi-pill">${bmiInfo.status}</span>
+          </div>
+          <div style="font-size:14px;${bmiIsDanger || bmiIsWarn ? "font-weight:700;" : "color:var(--ink-sub);"}">${bmiInfo.risk}</div>
+        </div>
+      ` : "";
+      const followUpText = encodeURIComponent(
+        `你好 Duncan，我早前已提交線下見面預約意向（${state.booking.loc} · ${state.booking.date} · ${state.booking.time}），暫時未收到回覆，想跟進確認預約。\n` +
+        `稱呼：${state.user.name.trim()}\n` +
+        `查閱編號：${state.submissionId}`,
+      );
+      body.innerHTML = `
+        <p class="report-note">根據你確認嘅 <strong>${evalRes.confirmedCount} 項</strong> 身體訊號${evalRes.unsureCount > 0 ? `及 <strong>${evalRes.unsureCount} 項</strong> 待核對項目` : ""}整理，此頁只供重溫。</p>
+        <div class="ratio-stack">${barsHtml}</div>
+        <div class="info-box">${winAxis.why}</div>
+        ${bmiHtml}
+        <div class="info-box" style="font-size:14.5px;">
+          已登記意向：<strong>${state.booking.loc}區 · ${state.booking.dateLabel} · ${state.booking.time}</strong><br/>
+          請留意 WhatsApp 專人回覆確認預約。
+        </div>
+      `;
+      footer.innerHTML = `
+        <button type="button" class="btn-primary" data-click="goStep" data-arg1="post_whatsapp" data-arg2="panel">← 返回預約終點頁</button>
+        <a href="https://wa.me/85298788564?text=${followUpText}" target="_blank" rel="noopener" class="btn-secondary">💬 未收到回覆？再次 WhatsApp 跟進</a>
       `;
       return;
     }
@@ -999,14 +1079,19 @@ export function initQuizV2(win = window) {
       return;
     }
 
-    // 發訊後選項
+    // 發訊後終點頁（不再循環返去播片或重填預約；提供唯讀報告存檔頁 ＋ 單一跟進 WhatsApp 掣）
     if (s === "post_whatsapp") {
-      badge.textContent = "WhatsApp 預約確認";
-      title.textContent = "請喺 WhatsApp 傳送預約訊息";
+      badge.textContent = "已發送預約意向";
+      title.textContent = "請留意 WhatsApp 回覆確認預約";
+      const followUpText = encodeURIComponent(
+        `你好 Duncan，我早前已提交線下見面預約意向（${state.booking.loc} · ${state.booking.date} · ${state.booking.time}），暫時未收到回覆，想跟進確認預約。\n` +
+        `稱呼：${state.user.name.trim()}\n` +
+        `查閱編號：${state.submissionId}`,
+      );
       body.innerHTML = `
         <div class="info-box">
           請確認已喺 WhatsApp 按「傳送」，並<strong>留意 WhatsApp 專人回覆確認預約</strong>。<br/><br/>
-          等候期間可先加入健康交流群組：
+          已登記意向：<strong>${state.booking.loc}區 · ${state.booking.dateLabel} · ${state.booking.time}</strong>
         </div>
         <div class="group-cta-stack">
           <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa">
@@ -1028,8 +1113,8 @@ export function initQuizV2(win = window) {
         </div>
       `;
       footer.innerHTML = `
-        <button type="button" class="btn-primary" data-click="goStep" data-arg1="report1" data-arg2="panel">← 返回查看我的 4 軸分析報告</button>
-        <button type="button" class="btn-secondary" data-click="goStep" data-arg1="booking" data-arg2="panel">← 返回修改意向預約</button>
+        <button type="button" class="btn-primary" data-click="goStep" data-arg1="report_anchor" data-arg2="panel">📊 重溫我的 4 軸分析報告</button>
+        <a href="https://wa.me/85298788564?text=${followUpText}" target="_blank" rel="noopener" class="btn-secondary">💬 未收到回覆？再次 WhatsApp 跟進</a>
       `;
     }
   }
@@ -1050,6 +1135,10 @@ export function initQuizV2(win = window) {
     }
     if (REPORT_STEPS.has(step) && !state.paidLocked) {
       step = "checkout";
+      phase = "panel";
+    }
+    if (state.bookingSent && !TERMINAL_STEPS.has(step) && !devMode) {
+      step = "post_whatsapp";
       phase = "panel";
     }
     const effectivePhase = NO_VIDEO_STEPS.has(step) ? "panel" : phase;
@@ -1317,6 +1406,8 @@ export function initQuizV2(win = window) {
   }
 
   function onWhatsAppBookingClicked() {
+    state.bookingSent = true;
+    saveTabState();
     track("step13_wa_click");
     win.setTimeout(() => goStep("post_whatsapp", "panel"), 250);
   }

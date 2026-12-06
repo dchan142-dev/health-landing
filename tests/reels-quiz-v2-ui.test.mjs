@@ -294,3 +294,24 @@ test("post-quiz progress bar shows Accomplished on report1 and 1/3-3/3 booking p
   assert.equal(label(), "待 WhatsApp 確認");
   assert.equal(fillW(), "95%");
 });
+
+test("after WhatsApp booking is sent, user enters terminal state with read-only report_anchor and follow-up CTA (no re-booking loop)", () => {
+  const { document, app } = mountQuiz("?reel=r01");
+  app.state.answers.yesNo = { q2_1: "yes" };
+  app.state.paidLocked = true;
+  app.state.bookingSent = true;
+
+  // Trying to go back to booking or report1 redirects to terminal post_whatsapp
+  app.goStep("booking", "panel");
+  assert.equal(app.state.step, "post_whatsapp");
+  assert.match(document.getElementById("panelFooter").textContent, /重溫我的 4 軸分析報告/);
+  assert.match(document.getElementById("panelFooter").textContent, /未收到回覆/);
+  assert.doesNotMatch(document.getElementById("panelFooter").textContent, /修改意向預約/);
+
+  // Opening report_anchor shows read-only report with no booking CTA
+  app.goStep("report_anchor", "panel");
+  assert.equal(app.state.step, "report_anchor");
+  assert.equal(document.getElementById("progLabel").textContent, "報告存檔頁");
+  assert.match(document.getElementById("panelFooter").textContent, /返回預約終點頁/);
+  assert.doesNotMatch(document.getElementById("panelFooter").textContent, /線下見面流程/);
+});

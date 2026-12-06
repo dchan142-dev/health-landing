@@ -275,7 +275,6 @@ export function initQuizV2(win = window) {
   const muteVideoBtn = doc.getElementById("muteVideoBtn");
   const speedVideoBtn = doc.getElementById("speedVideoBtn");
   const videoStatus = doc.getElementById("videoStatus");
-  const entryHintEl = doc.getElementById("entryHint");
   const stageEl = doc.querySelector(".stage-916");
   const progFill = doc.getElementById("progFill");
   const progTrack = doc.getElementById("progTrack");
@@ -523,11 +522,6 @@ export function initQuizV2(win = window) {
     glassPanelEl?.classList.toggle("sheet-mode", isSheetSingle);
     if (videoControlsEl) videoControlsEl.inert = !isVideo;
     if (glassPanelEl) glassPanelEl.inert = isVideo;
-    if (entryHintEl) {
-      const showHint = isVideo && state.step === "welcome" && Boolean(state.hookHint);
-      entryHintEl.hidden = !showHint;
-      if (showHint) entryHintEl.textContent = state.hookHint;
-    }
     if (quickJumpSel && quickJumpSel.value !== state.step) quickJumpSel.value = state.step;
     updateProgress();
   }

@@ -29,6 +29,136 @@ export function getCtaRevealThreshold(step, effectiveDur) {
   return nearEnd;
 }
 
+const STEP_PALETTE = [
+  {
+    name: "teal",
+    accent: "#2DD4BF",
+    grad: "linear-gradient(90deg, #0D9488 0%, #2DD4BF 100%)",
+    cardBg: "rgba(10, 46, 50, 0.92)",
+    cardBorder: "rgba(45, 212, 191, 0.78)",
+    badgeBg: "rgba(20, 184, 166, 0.28)",
+    badgeText: "#CCFBF1",
+    yesBg: "rgba(20, 184, 166, 0.24)",
+    yesText: "#F0FDFA",
+    yesSolid: "#14B8A6",
+    yesSolidText: "#042F2E",
+  },
+  {
+    name: "amber",
+    accent: "#FBBF24",
+    grad: "linear-gradient(90deg, #D97706 0%, #FBBF24 100%)",
+    cardBg: "rgba(56, 34, 8, 0.92)",
+    cardBorder: "rgba(251, 191, 36, 0.82)",
+    badgeBg: "rgba(245, 158, 11, 0.28)",
+    badgeText: "#FEF3C7",
+    yesBg: "rgba(245, 158, 11, 0.24)",
+    yesText: "#FFFBEB",
+    yesSolid: "#F59E0B",
+    yesSolidText: "#451A03",
+  },
+  {
+    name: "sky",
+    accent: "#38BDF8",
+    grad: "linear-gradient(90deg, #0284C7 0%, #38BDF8 100%)",
+    cardBg: "rgba(10, 36, 58, 0.92)",
+    cardBorder: "rgba(56, 189, 248, 0.82)",
+    badgeBg: "rgba(14, 165, 233, 0.28)",
+    badgeText: "#E0F2FE",
+    yesBg: "rgba(14, 165, 233, 0.24)",
+    yesText: "#F0F9FF",
+    yesSolid: "#38BDF8",
+    yesSolidText: "#082F49",
+  },
+  {
+    name: "violet",
+    accent: "#C084FC",
+    grad: "linear-gradient(90deg, #7C3AED 0%, #C084FC 100%)",
+    cardBg: "rgba(38, 20, 66, 0.92)",
+    cardBorder: "rgba(192, 132, 252, 0.82)",
+    badgeBg: "rgba(139, 92, 246, 0.30)",
+    badgeText: "#F3E8FF",
+    yesBg: "rgba(139, 92, 246, 0.24)",
+    yesText: "#FAF5FF",
+    yesSolid: "#A855F7",
+    yesSolidText: "#2E1065",
+  },
+  {
+    name: "coral",
+    accent: "#FB7185",
+    grad: "linear-gradient(90deg, #E11D48 0%, #FB7185 100%)",
+    cardBg: "rgba(58, 16, 30, 0.92)",
+    cardBorder: "rgba(251, 113, 133, 0.82)",
+    badgeBg: "rgba(244, 63, 94, 0.28)",
+    badgeText: "#FFE4E6",
+    yesBg: "rgba(244, 63, 94, 0.24)",
+    yesText: "#FFF1F2",
+    yesSolid: "#FB7185",
+    yesSolidText: "#4C0519",
+  },
+  {
+    name: "emerald",
+    accent: "#34D399",
+    grad: "linear-gradient(90deg, #059669 0%, #34D399 100%)",
+    cardBg: "rgba(8, 46, 34, 0.92)",
+    cardBorder: "rgba(52, 211, 153, 0.82)",
+    badgeBg: "rgba(16, 185, 129, 0.28)",
+    badgeText: "#D1FAE5",
+    yesBg: "rgba(16, 185, 129, 0.24)",
+    yesText: "#ECFDF5",
+    yesSolid: "#34D399",
+    yesSolidText: "#022C22",
+  },
+];
+
+const TOTAL_QUIZ_ITEMS = 1 + YES_NO_KEYS.reduce((sum, k) => sum + YES_NO_GROUPS[k].items.length, 0) + 1; // 20 items (Q1 + 18 Yes/No + Q7)
+
+export function getQuestionCode(step, ynIndex = 0) {
+  if (step === "q1") return "Q1";
+  if (YES_NO_GROUPS[step]) {
+    const qNum = step.slice(1);
+    return `Q${qNum}.${ynIndex + 1}`;
+  }
+  if (step === "q7") return "Q7";
+  return "";
+}
+
+export function getStepVisualMeta(step, ynIndex = 0) {
+  let itemIdx = 0;
+  let label = "開場";
+  if (step === "welcome") {
+    itemIdx = 0;
+    label = "開場";
+  } else if (step === "q1") {
+    itemIdx = 0;
+    label = `Q1 · 1/${TOTAL_QUIZ_ITEMS}`;
+  } else if (YES_NO_GROUPS[step]) {
+    let offset = 1;
+    for (const k of YES_NO_KEYS) {
+      if (k === step) break;
+      offset += YES_NO_GROUPS[k].items.length;
+    }
+    itemIdx = offset + ynIndex;
+    label = `${getQuestionCode(step, ynIndex)} · ${itemIdx + 1}/${TOTAL_QUIZ_ITEMS}`;
+  } else if (step === "q7") {
+    itemIdx = TOTAL_QUIZ_ITEMS - 1;
+    label = `Q7 · ${TOTAL_QUIZ_ITEMS}/${TOTAL_QUIZ_ITEMS}`;
+  } else if (step === "safety_stop") {
+    itemIdx = 4; // coral
+    label = "安全提醒";
+  } else if (step === "review") {
+    itemIdx = 2; // sky
+    label = "覆核答案";
+  } else if (step === "checkout") {
+    itemIdx = 1; // amber
+    label = "解鎖報告";
+  } else {
+    itemIdx = 5; // emerald
+    label = "專屬報告";
+  }
+  const palette = STEP_PALETTE[itemIdx % STEP_PALETTE.length];
+  return { itemIdx, label, palette };
+}
+
 const STEP_PROGRESS = {
   welcome: 6, q1: 16, q2: 28, q3: 42, q4: 56, q5: 68, q6: 78,
   safety_stop: 82, q7: 86, review: 92, checkout: 96,
@@ -128,8 +258,10 @@ export function initQuizV2(win = window) {
   const speedVideoBtn = doc.getElementById("speedVideoBtn");
   const videoStatus = doc.getElementById("videoStatus");
   const entryHintEl = doc.getElementById("entryHint");
+  const stageEl = doc.querySelector(".stage-916");
   const progFill = doc.getElementById("progFill");
   const progTrack = doc.getElementById("progTrack");
+  const progLabel = doc.getElementById("progLabel");
   const reelJumpSel = doc.getElementById("reelJumpSel");
   const axisJumpSel = doc.getElementById("axisJumpSel");
   const quickJumpSel = doc.getElementById("quickJumpSel");
@@ -334,6 +466,7 @@ export function initQuizV2(win = window) {
 
   function updateProgress() {
     let pct = STEP_PROGRESS[state.step] || 6;
+    const visual = getStepVisualMeta(state.step, state.ynIndex);
     if (YES_NO_GROUPS[state.step] && state.phase === "panel") {
       const group = YES_NO_GROUPS[state.step];
       const base = STEP_PROGRESS[state.step] - 8;
@@ -341,6 +474,21 @@ export function initQuizV2(win = window) {
     }
     if (progFill) progFill.style.width = `${Math.min(100, Math.max(4, pct))}%`;
     progTrack?.setAttribute("aria-valuenow", String(pct));
+    if (progLabel) progLabel.textContent = visual.label;
+    if (stageEl) {
+      const p = visual.palette;
+      stageEl.dataset.stepColor = p.name;
+      stageEl.style.setProperty("--step-accent", p.accent);
+      stageEl.style.setProperty("--step-grad", p.grad);
+      stageEl.style.setProperty("--step-card-bg", p.cardBg);
+      stageEl.style.setProperty("--step-card-border", p.cardBorder);
+      stageEl.style.setProperty("--step-badge-bg", p.badgeBg);
+      stageEl.style.setProperty("--step-badge-text", p.badgeText);
+      stageEl.style.setProperty("--step-yes-bg", p.yesBg);
+      stageEl.style.setProperty("--step-yes-text", p.yesText);
+      stageEl.style.setProperty("--step-yes-solid", p.yesSolid);
+      stageEl.style.setProperty("--step-yes-solid-text", p.yesSolidText);
+    }
   }
 
   function applyPhaseUI() {
@@ -375,7 +523,7 @@ export function initQuizV2(win = window) {
     // Q1：入口主軸大字單選
     if (s === "q1") {
       const meta = AXES_META[state.axis] || AXES_META.metabolic;
-      badge.textContent = `問題 1 / 7 · ${meta.name}`;
+      badge.textContent = `Q1 · ${meta.name}`;
       title.textContent = meta.q1Title;
       body.innerHTML = `
         <div class="opt-stack">
@@ -400,18 +548,21 @@ export function initQuizV2(win = window) {
       state.ynIndex = idx;
       const item = group.items[idx];
       const curAns = normalizeAnswerState(state.answers.yesNo[item.id]);
-      badge.textContent = group.badge;
+      const qCode = getQuestionCode(s, idx);
+      const groupLabel = group.badge.includes("·") ? group.badge.split("·")[1].trim() : group.groupTitle;
+      badge.textContent = `${qCode} · ${groupLabel}`;
       title.textContent = group.groupTitle;
       body.innerHTML = `
         <div class="yn-stage">
           <div class="yn-progress">
-            <span class="yn-counter">第 ${idx + 1} / ${group.items.length} 句</span>
+            <span class="yn-counter">本組第 ${idx + 1} / ${group.items.length} 項</span>
             <span class="yn-any-hint">中任何一項即揀「有」</span>
             <div class="yn-dots" aria-hidden="true">
               ${group.items.map((_, i) => `<span class="yn-dot ${i < idx ? "done" : i === idx ? "current" : ""}"></span>`).join("")}
             </div>
           </div>
-          <div class="yn-card">
+          <div class="yn-card" data-qcode="${escapeHtml(qCode)}">
+            <span class="yn-code-pill">${escapeHtml(qCode)}</span>
             <p class="yn-question">${escapeHtml(item.text)}</p>
           </div>
           <div class="yn-actions">
@@ -488,14 +639,14 @@ export function initQuizV2(win = window) {
       badge.textContent = "覆核確認";
       title.textContent = "確認你剛才填寫嘅身體訊號";
       const rows = [
-        { step: "q1", label: "問題 1 · 最想搞清楚", yesChips: [state.answers.q1 || "未選擇"], unsureChips: [] },
+        { step: "q1", label: "Q1 · 最想搞清楚", yesChips: [state.answers.q1 || "未選擇"], unsureChips: [] },
         ...["q2", "q3", "q4", "q5"].map(k => ({
           step: k,
           label: YES_NO_GROUPS[k].badge,
           yesChips: evalRes.confirmedByGroup[k].map(it => it.short),
           unsureChips: (evalRes.unsureByGroup[k] || []).map(it => `？${it.short}`),
         })),
-        { step: "q7", label: "問題 7 · 見面首要目標", yesChips: [state.answers.q7 || "未選擇"], unsureChips: [] },
+        { step: "q7", label: "Q7 · 見面首要目標", yesChips: [state.answers.q7 || "未選擇"], unsureChips: [] },
       ];
       const unsureSummary = evalRes.unsureCount > 0
         ? `，另外有 <strong>${evalRes.unsureCount} 項</strong>「唔清楚／待核對」`
@@ -905,7 +1056,9 @@ export function initQuizV2(win = window) {
       finishMove();
       return;
     }
-    renderPanel();
+    doc.querySelectorAll(".yn-btn, .yn-btn-unsure").forEach(btn => {
+      btn.classList.toggle("picked", btn.dataset.arg1 === itemId && btn.dataset.arg2 === normVal);
+    });
     clearTimers();
     autoAdvanceTimer = win.setTimeout(finishMove, 180);
   }

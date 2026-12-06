@@ -69,7 +69,7 @@ export const YES_NO_GROUPS = {
     id: "q2",
     clip: "03-q2-metabolic",
     clipEndSec: CLIP_TRIM_SECONDS["03-q2-metabolic"],
-    badge: "問題 2 / 7 · 三高代謝",
+    badge: "Q2 · 三高代謝",
     groupTitle: "血糖血脂與血管訊號",
     axisKey: "metabolic",
     items: [
@@ -83,7 +83,7 @@ export const YES_NO_GROUPS = {
     id: "q3",
     clip: "04-q3-mito",
     clipEndSec: CLIP_TRIM_SECONDS["04-q3-mito"],
-    badge: "問題 3 / 7 · 能量肌力",
+    badge: "Q3 · 能量肌力",
     groupTitle: "體力與肌肉表現",
     axisKey: "mito",
     items: [
@@ -97,7 +97,7 @@ export const YES_NO_GROUPS = {
     id: "q4",
     clip: "05-q4-gut",
     clipEndSec: CLIP_TRIM_SECONDS["05-q4-gut"],
-    badge: "問題 4 / 7 · 慢性發炎",
+    badge: "Q4 · 慢性發炎",
     groupTitle: "腸胃與慢性發炎",
     axisKey: "gut",
     items: [
@@ -110,7 +110,7 @@ export const YES_NO_GROUPS = {
     id: "q5",
     clip: "06-q5-meds",
     clipEndSec: CLIP_TRIM_SECONDS["06-q5-meds"],
-    badge: "問題 5 / 7 · 處方用藥",
+    badge: "Q5 · 處方用藥",
     groupTitle: "每日固定處方西藥",
     axisKey: "dual",
     items: [
@@ -124,7 +124,7 @@ export const YES_NO_GROUPS = {
     id: "q6",
     clip: "07-q6-safety",
     clipEndSec: undefined,
-    badge: "問題 6 / 7 · 安全確認",
+    badge: "Q6 · 安全確認",
     groupTitle: "近三個月突發或惡化不適",
     axisKey: null,
     items: [
@@ -138,7 +138,7 @@ export const YES_NO_GROUPS = {
 export const Q7_GOAL = {
   id: "q7",
   clip: "09-q7-goal",
-  badge: "問題 7 / 7",
+  badge: "Q7 · 見面首要目標",
   title: "首次見面，你最想優先搞掂邊件事？",
   opts: [
     { val: "搵出肚腩、三高或脂肪肝嘅真正火頭，唔再反彈", short: "搞掂三高脂肪肝", label: "搵出肚腩／三高／脂肪肝火頭" },

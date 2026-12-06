@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
-import { getEffectiveDuration, getCtaRevealThreshold, createMockTracker, initQuizV2 } from "../reels-quiz-v2/quiz-v2.mjs";
+import { getEffectiveDuration, getCtaRevealThreshold, getQuestionCode, getStepVisualMeta, createMockTracker, initQuizV2 } from "../reels-quiz-v2/quiz-v2.mjs";
 
 const htmlSource = readFileSync(new URL("../reels-quiz-v2/index.html", import.meta.url), "utf8");
 
@@ -34,24 +34,37 @@ test("createMockTracker records unique funnel events without network calls", () 
   assert.equal(tracker.getLogs()[0].event, "page_view");
 });
 
-test("Yes/No/Unsure single-card flow advances item by item and supports undo", () => {
+test("Yes/No/Unsure single-card flow advances item by item with Q2.1/Q2.2 codes, distinct colors, and undo", () => {
   const { document, app } = mountQuiz("?reel=r01&dev=1");
+  const stage = document.querySelector(".stage-916");
   app.goStep("q2", "panel");
-  assert.match(document.getElementById("panelBody").textContent, /第 1 \/ 4 句/);
+  assert.equal(getQuestionCode("q2", 0), "Q2.1");
+  assert.match(document.getElementById("stepBadge").textContent, /Q2\.1/);
+  assert.doesNotMatch(document.getElementById("stepBadge").textContent, /\/ 7/);
+  assert.match(document.getElementById("panelBody").textContent, /本組第 1 \/ 4 項/);
   assert.match(document.getElementById("panelBody").textContent, /中任何一項即揀「有」/);
   assert.match(document.getElementById("panelBody").textContent, /唔清楚/);
+  assert.match(document.getElementById("progLabel").textContent, /Q2\.1 · 2\/20/);
+  const color1 = stage.dataset.stepColor;
+
   app.answerYesNo("q2_1", true, true);
   assert.equal(app.state.answers.yesNo.q2_1, "yes");
   assert.equal(app.state.ynIndex, 1);
-  assert.match(document.getElementById("panelBody").textContent, /第 2 \/ 4 句/);
+  assert.match(document.getElementById("stepBadge").textContent, /Q2\.2/);
+  assert.match(document.getElementById("panelBody").textContent, /本組第 2 \/ 4 項/);
+  assert.match(document.getElementById("progLabel").textContent, /Q2\.2 · 3\/20/);
+  const color2 = stage.dataset.stepColor;
+  assert.notEqual(color1, color2);
 
   app.answerYesNo("q2_2", "unsure", true);
   assert.equal(app.state.answers.yesNo.q2_2, "unsure");
   assert.equal(app.state.ynIndex, 2);
+  assert.notEqual(stage.dataset.stepColor, color2);
 
   app.prevYesNoItem();
   assert.equal(app.state.ynIndex, 1);
-  assert.match(document.getElementById("panelBody").textContent, /第 2 \/ 4 句/);
+  assert.match(document.getElementById("stepBadge").textContent, /Q2\.2/);
+  assert.equal(stage.dataset.stepColor, color2);
 });
 
 test("answering Yes on any Q6 red-flag item routes to safety_stop", () => {
@@ -198,12 +211,12 @@ test("sessionStorage restore enforces safety_stop on red flags and preserves edi
 test("video transitions do not flash incoming question or report panel before video ends", () => {
   const { document, app } = mountQuiz("?reel=r01&dev=1");
   app.goStep("q2", "panel");
-  assert.match(document.getElementById("stepBadge").textContent, /問題 2/);
+  assert.match(document.getElementById("stepBadge").textContent, /Q2\.1/);
 
   // Advancing from Q2 panel to Q3 video must hide panel immediately without rendering Q3 into DOM
   app.goStep("q3", "video");
   assert.equal(document.getElementById("glassPanel").classList.contains("hidden-phase"), true);
-  assert.doesNotMatch(document.getElementById("stepBadge").textContent, /問題 3/);
+  assert.doesNotMatch(document.getElementById("stepBadge").textContent, /Q3\.1/);
 
   // Completing checkout and entering report1 video must not flash report1 content before video plays
   app.state.paidLocked = true;

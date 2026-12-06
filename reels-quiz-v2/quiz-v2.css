@@ -506,6 +506,19 @@ body.dev-mode .hud-row { display: flex; }
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.44);
   animation: ynCardIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.glass-panel.dock-mode .yn-card.yn-tone-light {
+  background: rgba(240, 253, 250, 0.95);
+  border-color: var(--step-accent);
+  border-top: 5px solid var(--step-accent);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+}
+.glass-panel.dock-mode .yn-card.yn-tone-light .yn-question {
+  color: #0F172A;
+}
+.glass-panel.dock-mode .yn-card.yn-tone-light .yn-code-pill {
+  background: #0F5C5E;
+  color: #FFFFFF;
+}
 .glass-panel.dock-mode .yn-question {
   color: #FFFFFF;
   font-size: 21.5px;

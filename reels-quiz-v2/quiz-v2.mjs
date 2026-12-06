@@ -29,39 +29,14 @@ export function getCtaRevealThreshold(step, effectiveDur) {
   return nearEnd;
 }
 
+// 統一由沉穩藍 → 湖水青 → 品牌青綠 → 翡翠綠單一健康漸變色系（絕無紅色警號感、唔再七彩亂跳）
 const STEP_PALETTE = [
   {
-    name: "teal",
-    accent: "#2DD4BF",
-    grad: "linear-gradient(90deg, #0D9488 0%, #2DD4BF 100%)",
-    cardBg: "rgba(10, 46, 50, 0.92)",
-    cardBorder: "rgba(45, 212, 191, 0.78)",
-    badgeBg: "rgba(20, 184, 166, 0.28)",
-    badgeText: "#CCFBF1",
-    yesBg: "rgba(20, 184, 166, 0.24)",
-    yesText: "#F0FDFA",
-    yesSolid: "#14B8A6",
-    yesSolidText: "#042F2E",
-  },
-  {
-    name: "amber",
-    accent: "#FBBF24",
-    grad: "linear-gradient(90deg, #D97706 0%, #FBBF24 100%)",
-    cardBg: "rgba(56, 34, 8, 0.92)",
-    cardBorder: "rgba(251, 191, 36, 0.82)",
-    badgeBg: "rgba(245, 158, 11, 0.28)",
-    badgeText: "#FEF3C7",
-    yesBg: "rgba(245, 158, 11, 0.24)",
-    yesText: "#FFFBEB",
-    yesSolid: "#F59E0B",
-    yesSolidText: "#451A03",
-  },
-  {
-    name: "sky",
+    name: "ocean-1",
     accent: "#38BDF8",
-    grad: "linear-gradient(90deg, #0284C7 0%, #38BDF8 100%)",
-    cardBg: "rgba(10, 36, 58, 0.92)",
-    cardBorder: "rgba(56, 189, 248, 0.82)",
+    grad: "linear-gradient(90deg, #0369A1 0%, #38BDF8 100%)",
+    cardBg: "rgba(8, 34, 54, 0.92)",
+    cardBorder: "rgba(56, 189, 248, 0.80)",
     badgeBg: "rgba(14, 165, 233, 0.28)",
     badgeText: "#E0F2FE",
     yesBg: "rgba(14, 165, 233, 0.24)",
@@ -70,43 +45,56 @@ const STEP_PALETTE = [
     yesSolidText: "#082F49",
   },
   {
-    name: "violet",
-    accent: "#C084FC",
-    grad: "linear-gradient(90deg, #7C3AED 0%, #C084FC 100%)",
-    cardBg: "rgba(38, 20, 66, 0.92)",
-    cardBorder: "rgba(192, 132, 252, 0.82)",
-    badgeBg: "rgba(139, 92, 246, 0.30)",
-    badgeText: "#F3E8FF",
-    yesBg: "rgba(139, 92, 246, 0.24)",
-    yesText: "#FAF5FF",
-    yesSolid: "#A855F7",
-    yesSolidText: "#2E1065",
+    name: "cyan-2",
+    accent: "#22D3EE",
+    grad: "linear-gradient(90deg, #0284C7 0%, #22D3EE 100%)",
+    cardBg: "rgba(8, 42, 52, 0.92)",
+    cardBorder: "rgba(34, 211, 238, 0.80)",
+    badgeBg: "rgba(6, 182, 212, 0.28)",
+    badgeText: "#CFFAFE",
+    yesBg: "rgba(6, 182, 212, 0.24)",
+    yesText: "#ECFEFF",
+    yesSolid: "#22D3EE",
+    yesSolidText: "#083344",
   },
   {
-    name: "coral",
-    accent: "#FB7185",
-    grad: "linear-gradient(90deg, #E11D48 0%, #FB7185 100%)",
-    cardBg: "rgba(58, 16, 30, 0.92)",
-    cardBorder: "rgba(251, 113, 133, 0.82)",
-    badgeBg: "rgba(244, 63, 94, 0.28)",
-    badgeText: "#FFE4E6",
-    yesBg: "rgba(244, 63, 94, 0.24)",
-    yesText: "#FFF1F2",
-    yesSolid: "#FB7185",
-    yesSolidText: "#4C0519",
+    name: "teal-3",
+    accent: "#2DD4BF",
+    grad: "linear-gradient(90deg, #0284C7 0%, #0D9488 55%, #2DD4BF 100%)",
+    cardBg: "rgba(8, 44, 46, 0.92)",
+    cardBorder: "rgba(45, 212, 191, 0.80)",
+    badgeBg: "rgba(20, 184, 166, 0.28)",
+    badgeText: "#CCFBF1",
+    yesBg: "rgba(20, 184, 166, 0.24)",
+    yesText: "#F0FDFA",
+    yesSolid: "#14B8A6",
+    yesSolidText: "#042F2E",
   },
   {
-    name: "emerald",
+    name: "mint-4",
     accent: "#34D399",
-    grad: "linear-gradient(90deg, #059669 0%, #34D399 100%)",
-    cardBg: "rgba(8, 46, 34, 0.92)",
-    cardBorder: "rgba(52, 211, 153, 0.82)",
+    grad: "linear-gradient(90deg, #0284C7 0%, #0D9488 50%, #34D399 100%)",
+    cardBg: "rgba(8, 44, 36, 0.92)",
+    cardBorder: "rgba(52, 211, 153, 0.80)",
     badgeBg: "rgba(16, 185, 129, 0.28)",
     badgeText: "#D1FAE5",
     yesBg: "rgba(16, 185, 129, 0.24)",
     yesText: "#ECFDF5",
     yesSolid: "#34D399",
     yesSolidText: "#022C22",
+  },
+  {
+    name: "emerald-5",
+    accent: "#4ADE80",
+    grad: "linear-gradient(90deg, #0284C7 0%, #0D9488 45%, #10B981 78%, #4ADE80 100%)",
+    cardBg: "rgba(8, 46, 32, 0.92)",
+    cardBorder: "rgba(74, 222, 128, 0.80)",
+    badgeBg: "rgba(34, 197, 94, 0.26)",
+    badgeText: "#DCFCE7",
+    yesBg: "rgba(34, 197, 94, 0.22)",
+    yesText: "#F0FDF4",
+    yesSolid: "#4ADE80",
+    yesSolidText: "#052E16",
   },
 ];
 
@@ -124,12 +112,15 @@ export function getQuestionCode(step, ynIndex = 0) {
 
 export function getStepVisualMeta(step, ynIndex = 0) {
   let itemIdx = 0;
+  let paletteIdx = 0;
   let label = "開場";
   if (step === "welcome") {
     itemIdx = 0;
+    paletteIdx = 0;
     label = "開場";
   } else if (step === "q1") {
     itemIdx = 0;
+    paletteIdx = 0;
     label = `Q1 · 1/${TOTAL_QUIZ_ITEMS}`;
   } else if (YES_NO_GROUPS[step]) {
     let offset = 1;
@@ -138,25 +129,32 @@ export function getStepVisualMeta(step, ynIndex = 0) {
       offset += YES_NO_GROUPS[k].items.length;
     }
     itemIdx = offset + ynIndex;
+    paletteIdx = Math.min(STEP_PALETTE.length - 1, Math.floor((itemIdx / TOTAL_QUIZ_ITEMS) * STEP_PALETTE.length));
     label = `${getQuestionCode(step, ynIndex)} · ${itemIdx + 1}/${TOTAL_QUIZ_ITEMS}`;
   } else if (step === "q7") {
     itemIdx = TOTAL_QUIZ_ITEMS - 1;
+    paletteIdx = STEP_PALETTE.length - 1;
     label = `Q7 · ${TOTAL_QUIZ_ITEMS}/${TOTAL_QUIZ_ITEMS}`;
   } else if (step === "safety_stop") {
-    itemIdx = 4; // coral
+    itemIdx = 0;
+    paletteIdx = 0;
     label = "安全提醒";
   } else if (step === "review") {
-    itemIdx = 2; // sky
+    itemIdx = TOTAL_QUIZ_ITEMS;
+    paletteIdx = 3;
     label = "覆核答案";
   } else if (step === "checkout") {
-    itemIdx = 1; // amber
+    itemIdx = TOTAL_QUIZ_ITEMS;
+    paletteIdx = 3;
     label = "解鎖報告";
   } else {
-    itemIdx = 5; // emerald
+    itemIdx = TOTAL_QUIZ_ITEMS;
+    paletteIdx = 4;
     label = "專屬報告";
   }
-  const palette = STEP_PALETTE[itemIdx % STEP_PALETTE.length];
-  return { itemIdx, label, palette };
+  const palette = STEP_PALETTE[paletteIdx];
+  const cardTone = ynIndex % 2 === 1 ? "light" : "dark";
+  return { itemIdx, label, palette, cardTone };
 }
 
 const STEP_PROGRESS = {
@@ -478,6 +476,7 @@ export function initQuizV2(win = window) {
     if (stageEl) {
       const p = visual.palette;
       stageEl.dataset.stepColor = p.name;
+      stageEl.dataset.cardTone = visual.cardTone;
       stageEl.style.setProperty("--step-accent", p.accent);
       stageEl.style.setProperty("--step-grad", p.grad);
       stageEl.style.setProperty("--step-card-bg", p.cardBg);
@@ -561,7 +560,7 @@ export function initQuizV2(win = window) {
               ${group.items.map((_, i) => `<span class="yn-dot ${i < idx ? "done" : i === idx ? "current" : ""}"></span>`).join("")}
             </div>
           </div>
-          <div class="yn-card" data-qcode="${escapeHtml(qCode)}">
+          <div class="yn-card yn-tone-${idx % 2 === 1 ? "light" : "dark"}" data-qcode="${escapeHtml(qCode)}">
             <span class="yn-code-pill">${escapeHtml(qCode)}</span>
             <p class="yn-question">${escapeHtml(item.text)}</p>
           </div>

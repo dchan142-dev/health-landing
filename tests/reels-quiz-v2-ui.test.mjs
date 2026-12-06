@@ -45,7 +45,7 @@ test("Yes/No/Unsure single-card flow advances item by item with Q2.1/Q2.2 codes,
   assert.match(document.getElementById("panelBody").textContent, /中任何一項即揀「有」/);
   assert.match(document.getElementById("panelBody").textContent, /唔清楚/);
   assert.match(document.getElementById("progLabel").textContent, /Q2\.1 · 2\/20/);
-  const color1 = stage.dataset.stepColor;
+  const tone1 = stage.dataset.cardTone;
 
   app.answerYesNo("q2_1", true, true);
   assert.equal(app.state.answers.yesNo.q2_1, "yes");
@@ -53,18 +53,19 @@ test("Yes/No/Unsure single-card flow advances item by item with Q2.1/Q2.2 codes,
   assert.match(document.getElementById("stepBadge").textContent, /Q2\.2/);
   assert.match(document.getElementById("panelBody").textContent, /本組第 2 \/ 4 項/);
   assert.match(document.getElementById("progLabel").textContent, /Q2\.2 · 3\/20/);
-  const color2 = stage.dataset.stepColor;
-  assert.notEqual(color1, color2);
+  const tone2 = stage.dataset.cardTone;
+  assert.notEqual(tone1, tone2);
+  assert.doesNotMatch(stage.dataset.stepColor, /coral|red/);
 
   app.answerYesNo("q2_2", "unsure", true);
   assert.equal(app.state.answers.yesNo.q2_2, "unsure");
   assert.equal(app.state.ynIndex, 2);
-  assert.notEqual(stage.dataset.stepColor, color2);
+  assert.notEqual(stage.dataset.cardTone, tone2);
 
   app.prevYesNoItem();
   assert.equal(app.state.ynIndex, 1);
   assert.match(document.getElementById("stepBadge").textContent, /Q2\.2/);
-  assert.equal(stage.dataset.stepColor, color2);
+  assert.equal(stage.dataset.cardTone, tone2);
 });
 
 test("answering Yes on any Q6 red-flag item routes to safety_stop", () => {

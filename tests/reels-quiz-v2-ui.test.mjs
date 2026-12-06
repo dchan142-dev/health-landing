@@ -80,6 +80,7 @@ test("answering Yes on any Q6 red-flag item routes to safety_stop", () => {
 test("checkout enforces meetingConsent gate before unlocking report1", () => {
   const { document, app } = mountQuiz("?reel=r10&dev=1");
   app.state.answers.q1 = "由最初一粒藥越加越多，唔想越食越虛";
+  app.state.answers.yesNo = { q5_1: "yes" };
   app.state.answers.q7 = "喺安全唔衝突前提下配合長期西藥，養好身體底氣";
   app.state.user = {
     name: "陳太",
@@ -105,21 +106,31 @@ test("checkout enforces meetingConsent gate before unlocking report1", () => {
   assert.equal(app.state.step, "report1");
 });
 
-test("report1 displays low-signal preventive message and unsure report reminder", () => {
+test("zero-signal anti-fooling gate blocks checkout/report/booking and routes persistent users to community groups", () => {
   const { document, app } = mountQuiz("?reel=r01&dev=1");
-  app.state.paidLocked = true;
-  app.state.answers = { q1: "唔肯定", yesNo: {}, q7: "goal" };
-  app.goStep("report1", "panel");
-  assert.match(document.getElementById("panelTitle").textContent, /暫未見明顯高負荷訊號/);
+  app.state.answers = { q1: "唔肯定", yesNo: { q2_1: "no", q2_2: "unsure", q5_2: "unsure" }, q7: "goal" };
+  app.goStep("review", "panel");
+  assert.match(document.getElementById("panelBody").textContent, /全部項目都揀咗「冇」或「唔清楚」/);
+  assert.doesNotMatch(document.getElementById("panelFooter").textContent, /解鎖 4 軸報告/);
 
-  app.state.answers = { q1: "唔肯定", yesNo: { q2_2: "unsure", q5_2: "unsure" }, q7: "goal" };
+  // Direct jump to checkout or report1 is blocked back to review
+  app.state.paidLocked = true;
+  app.goStep("checkout", "panel");
+  assert.equal(app.state.step, "review");
   app.goStep("report1", "panel");
-  assert.match(document.getElementById("panelTitle").textContent, /2 項待核對/);
-  assert.match(document.getElementById("panelBody").textContent, /驗身報告同藥袋/);
+  assert.equal(app.state.step, "review");
+
+  // If user insists, no_need_exit directs to community groups with no report or booking
+  app.goStep("no_need_exit", "panel");
+  assert.equal(app.state.step, "no_need_exit");
+  assert.match(document.getElementById("panelTitle").textContent, /暫時未有需要/);
+  assert.match(document.getElementById("panelBody").textContent, /WhatsApp 健康交流群組/);
+  assert.match(document.getElementById("panelBody").textContent, /Facebook 健康交流群組/);
 });
 
 test("booking uses 4 districts with 會面地區 wording and no store names", () => {
   const { document, app } = mountQuiz("?reel=r10&dev=1");
+  app.state.answers.yesNo = { q2_1: "yes" };
   app.state.paidLocked = true;
   app.goStep("booking", "panel");
   const text = document.getElementById("glassPanel").textContent;
@@ -220,6 +231,7 @@ test("video transitions do not flash incoming question or report panel before vi
   assert.doesNotMatch(document.getElementById("stepBadge").textContent, /Q3\.1/);
 
   // Completing checkout and entering report1 video must not flash report1 content before video plays
+  app.state.answers.yesNo = { q2_1: "yes" };
   app.state.paidLocked = true;
   app.goStep("checkout", "panel");
   assert.match(document.getElementById("stepBadge").textContent, /最後一步/);
@@ -237,6 +249,7 @@ test("long post-quiz clips reveal CTA at 1/3 watched while short Q1-Q7 clips sta
   assert.equal(getCtaRevealThreshold("offline_flow", 30), 10);
   assert.equal(getCtaRevealThreshold("q2", 6), Infinity);
 
+  app.state.answers.yesNo = { q2_1: "yes" };
   app.state.paidLocked = true;
   Object.defineProperty(video, "duration", { configurable: true, value: 24 });
   Object.defineProperty(video, "seeking", { configurable: true, value: false });
@@ -256,6 +269,7 @@ test("long post-quiz clips reveal CTA at 1/3 watched while short Q1-Q7 clips sta
 
 test("post-quiz progress bar shows Accomplished on report1 and 1/3-3/3 booking progress afterwards", () => {
   const { document, app } = mountQuiz("?reel=r01&dev=1");
+  app.state.answers.yesNo = { q2_1: "yes" };
   app.state.paidLocked = true;
   const label = () => document.getElementById("progLabel").textContent;
   const fillW = () => document.getElementById("progFill").style.width;

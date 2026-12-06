@@ -15,8 +15,8 @@ const STORAGE_TTL_MS = 48 * 60 * 60 * 1000;
 const STEP_ORDER = ["welcome", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "review", "checkout", "report1", "offline_flow", "booking", "booking_done", "post_whatsapp"];
 const YES_NO_KEYS = ["q2", "q3", "q4", "q5", "q6"];
 const REPORT_STEPS = new Set(["report1", "offline_flow", "booking", "booking_done", "post_whatsapp"]);
-const SAVED_STEPS = new Set([...STEP_ORDER, "safety_stop"]);
-const NO_VIDEO_STEPS = new Set(["checkout", "booking_done", "post_whatsapp"]);
+const SAVED_STEPS = new Set([...STEP_ORDER, "safety_stop", "no_need_exit"]);
+const NO_VIDEO_STEPS = new Set(["checkout", "booking_done", "post_whatsapp", "no_need_exit"]);
 const LONG_VIDEO_STEPS = new Set(["safety_stop", "review", "report1", "offline_flow", "booking"]);
 
 export function getCtaRevealThreshold(step, effectiveDur) {
@@ -139,6 +139,10 @@ export function getStepVisualMeta(step, ynIndex = 0) {
     itemIdx = 0;
     paletteIdx = 0;
     label = "安全提醒";
+  } else if (step === "no_need_exit") {
+    itemIdx = TOTAL_QUIZ_ITEMS;
+    paletteIdx = 2;
+    label = "日常保養建議";
   } else if (step === "review") {
     itemIdx = TOTAL_QUIZ_ITEMS;
     paletteIdx = 3;
@@ -179,7 +183,7 @@ export function getStepVisualMeta(step, ynIndex = 0) {
 
 const STEP_PROGRESS = {
   welcome: 6, q1: 16, q2: 28, q3: 42, q4: 56, q5: 68, q6: 78,
-  safety_stop: 82, q7: 86, review: 92, checkout: 96,
+  safety_stop: 82, q7: 86, review: 92, no_need_exit: 100, checkout: 96,
   report1: 100, offline_flow: 34, booking: 68, booking_done: 90, post_whatsapp: 95,
 };
 
@@ -370,6 +374,14 @@ export function initQuizV2(win = window) {
       }
       if (hasRedFlagsV2(state.answers) && (REPORT_STEPS.has(state.step) || ["q7", "review", "checkout"].includes(state.step))) {
         state.step = "safety_stop";
+        state.phase = "panel";
+        state.paidLocked = false;
+      }
+      if (
+        evaluateAxesV2(state.axis, state.answers).isLowSignal
+        && (state.step === "checkout" || REPORT_STEPS.has(state.step))
+      ) {
+        state.step = "review";
         state.phase = "panel";
         state.paidLocked = false;
       }
@@ -664,11 +676,21 @@ export function initQuizV2(win = window) {
       const unsureSummary = evalRes.unsureCount > 0
         ? `，另外有 <strong>${evalRes.unsureCount} 項</strong>「唔清楚／待核對」`
         : "";
+      const bannerHtml = evalRes.isLowSignal
+        ? `
+          <div class="warn-box">
+            ⚠️ <strong>你剛才全部項目都揀咗「冇」或「唔清楚」，未有確認任何一項身體訊號。</strong><br/>
+            如果你係唔小心撳錯或撳太快，請按下方各組返回修改；如果全部情況都真係無出現，現階段暫時未有需要做深度分析報告或線下預約。
+          </div>
+        `
+        : `
+          <div class="confirmed-banner">
+            你剛才親手確認了 <strong>${evalRes.confirmedCount} 項</strong> 身體訊號${unsureSummary}。<br/>
+            按以下任何一組都可以返回微調，確認無誤就可以解鎖分析報告。
+          </div>
+        `;
       body.innerHTML = `
-        <div class="confirmed-banner">
-          你剛才親手確認了 <strong>${evalRes.confirmedCount} 項</strong> 身體訊號${unsureSummary}。<br/>
-          按以下任何一組都可以返回微調，確認無誤就可以解鎖分析報告。
-        </div>
+        ${bannerHtml}
         <div class="review-list">
           ${rows.map(r => `
             <button type="button" class="review-row" data-click="editFromReview" data-arg1="${r.step}">
@@ -682,9 +704,48 @@ export function initQuizV2(win = window) {
           `).join("")}
         </div>
       `;
+      footer.innerHTML = evalRes.isLowSignal
+        ? `
+          <button type="button" class="btn-primary" data-click="editFromReview" data-arg1="q2">← 返回重新核對問卷</button>
+          <button type="button" class="btn-secondary" data-click="goStep" data-arg1="no_need_exit" data-arg2="panel">我確認全部都無／暫時未有需要 →</button>
+        `
+        : `
+          <button type="button" class="btn-primary" data-click="goStep" data-arg1="checkout" data-arg2="panel">確認無誤，前往解鎖 4 軸報告 →</button>
+          <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重溫影片</button>
+        `;
+      return;
+    }
+
+    // 防呆分流頁：0 項確認訊號且客人堅持全部都無／唔清楚 → 導向免費交流群組，不發報告及預約
+    if (s === "no_need_exit") {
+      badge.textContent = "日常保養建議";
+      title.textContent = "你現階段暫時未有需要線下評估";
+      body.innerHTML = `
+        <div class="info-box">
+          由於你剛才未有確認任何明顯嘅身體負荷訊號，現階段屬於日常保養與預防階段，<strong>暫時未有需要製作個人風險報告或預約一對一線下見面</strong>。<br/><br/>
+          歡迎先加入我哋嘅免費健康交流群組，平時睇下實用健康貼士同直播分享；將來如果自己或屋企人有需要，隨時歡迎再做評估！
+        </div>
+        <div class="group-cta-stack">
+          <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa">
+            <span class="group-cta-icon" aria-hidden="true">💬</span>
+            <span class="group-cta-copy">
+              <strong>WhatsApp 健康交流群組</strong>
+              <small>每週健康貼士及直播通知</small>
+            </span>
+            <span class="group-cta-pill">加入 →</span>
+          </a>
+          <a href="https://www.facebook.com/share/g/1CCM9AMEyw/" target="_blank" rel="noopener" class="group-cta-btn group-fb">
+            <span class="group-cta-icon" aria-hidden="true">📘</span>
+            <span class="group-cta-copy">
+              <strong>Facebook 健康交流群組</strong>
+              <small>專題分享及直播精華重溫</small>
+            </span>
+            <span class="group-cta-pill">加入 →</span>
+          </a>
+        </div>
+      `;
       footer.innerHTML = `
-        <button type="button" class="btn-primary" data-click="goStep" data-arg1="checkout" data-arg2="panel">確認無誤，前往解鎖 4 軸報告 →</button>
-        <button type="button" class="btn-secondary" data-click="replayStepVideo">↺ 重溫影片</button>
+        <button type="button" class="btn-secondary" data-click="goStep" data-arg1="review" data-arg2="panel">← 我剛才撳錯咗，返回修改答案</button>
       `;
       return;
     }
@@ -973,6 +1034,14 @@ export function initQuizV2(win = window) {
     if (hasRedFlagsV2(state.answers) && (REPORT_STEPS.has(step) || ["q7", "review", "checkout"].includes(step))) {
       step = "safety_stop";
       phase = "panel";
+    }
+    if (
+      evaluateAxesV2(state.axis, state.answers).isLowSignal
+      && (step === "checkout" || REPORT_STEPS.has(step))
+    ) {
+      step = "review";
+      phase = "panel";
+      state.paidLocked = false;
     }
     if (REPORT_STEPS.has(step) && !state.paidLocked) {
       step = "checkout";

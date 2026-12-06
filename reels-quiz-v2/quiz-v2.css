@@ -298,10 +298,11 @@ body.dev-mode .hud-row { display: flex; }
   flex-shrink: 0;
 }
 .skip-video-btn {
-  flex: 1;
-  min-width: 200px;
-  max-width: 300px;
+  width: 100%;
+  max-width: 310px;
   min-height: 52px;
+  margin-bottom: 10px;
+  pointer-events: auto;
   background: rgba(15, 92, 94, 0.95);
   color: #FFFFFF;
   border: 2px solid #99F6E4;

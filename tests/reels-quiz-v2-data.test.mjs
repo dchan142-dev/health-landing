@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   AXES_META, CLIP_TRIM_SECONDS, DISTRICTS, YES_NO_GROUPS, Q7_GOAL,
   evaluateAxesV2, hasRedFlagsV2, computeBMI, buildBookingDates,
-} from "../reels-quiz-v2/quiz-v2-data.mjs";
+} from "../reels-quiz/quiz-v2-data.mjs";
 
 test("Q2-Q6 has exactly 18 high-signal items (4-4-3-4-3 with standalone blood thinner) and correct clip trim points", () => {
   const counts = Object.fromEntries(

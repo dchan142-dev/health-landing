@@ -7,6 +7,7 @@ const downloadCsv = document.querySelector("#download-csv");
 const table = document.querySelector("#table");
 const recordsList = document.querySelector("#records");
 const search = document.querySelector("#record-search");
+const reelFilter = document.querySelector("#record-reel-filter");
 const searchWrap = document.querySelector("#search-wrap");
 const funnel = document.querySelector("#funnel-analytics-card");
 const funnelDays = document.querySelector("#funnel-days-select");
@@ -18,6 +19,8 @@ const funnelTo = document.querySelector("#funnel-to-date");
 const funnelStatus = document.querySelector("#funnel-summary-text");
 const funnelStages = document.querySelector("#funnel-stages-list");
 const funnelBreakdown = document.querySelector("#funnel-day-axis-tbody");
+const funnelReelBreakdown = document.querySelector("#funnel-reel-tbody");
+const funnelV2Events = document.querySelector("#funnel-v2-events-tbody");
 const downloadFunnel = document.querySelector("#funnel-export-csv-btn");
 const countFormat = new Intl.NumberFormat("zh-HK");
 let funnelRequest;
@@ -46,11 +49,43 @@ function recordRow(record) {
   const row = document.createElement("tr");
   const submitted = new Date(record.submitted_at);
   cell(row, "提交時間", Number.isFinite(submitted.getTime()) ? timestamp.format(submitted) : "—");
-  cell(row, "稱呼", record.name || "—");
-  cell(row, "進度", progressLabels[record.event_type] || "—");
+
+  const nameCell = document.createElement("div");
+  nameCell.className = "hd-cell-stack";
+  const nameText = document.createElement("span");
+  nameText.textContent = record.name || "—";
+  nameCell.append(nameText);
+  if (record.reel_id) {
+    const reelBadge = document.createElement("span");
+    reelBadge.className = "hd-badge hd-badge-reel";
+    reelBadge.textContent = record.reel_id;
+    nameCell.append(reelBadge);
+  }
+  cell(row, "稱呼／來源", nameCell);
+
+  const statusCell = document.createElement("div");
+  statusCell.className = "hd-cell-stack";
+  const statusText = document.createElement("span");
+  statusText.textContent = progressLabels[record.event_type] || "—";
+  statusCell.append(statusText);
+  if (record.blood_thinner) {
+    const medBadge = document.createElement("span");
+    medBadge.className = "hd-badge hd-badge-warn";
+    medBadge.textContent = "薄血藥";
+    statusCell.append(medBadge);
+  }
+  if (record.is_low_signal) {
+    const lowBadge = document.createElement("span");
+    lowBadge.className = "hd-badge hd-badge-muted";
+    lowBadge.textContent = "低訊號";
+    statusCell.append(lowBadge);
+  }
+  cell(row, "進度／標記", statusCell);
+
   const booking = record.booking;
-  cell(row, "預約意向", booking
-    ? [booking.store, booking.date, booking.weekday, booking.timeSlot].filter(Boolean).join(" · ")
+  const district = booking?.loc || booking?.district || booking?.store;
+  cell(row, "會面地區意向", booking
+    ? [district ? `${district.replace(/區$/, "")}區` : "", booking.date, booking.weekday, booking.timeSlot].filter(Boolean).join(" · ")
     : "—");
 
   if (record.report_url) {
@@ -65,17 +100,34 @@ function recordRow(record) {
   return row;
 }
 
+function populateReelFilter() {
+  if (!reelFilter) return;
+  const current = reelFilter.value;
+  const reelIds = [...new Set(records.map(r => r.reel_id).filter(Boolean))].sort();
+  reelFilter.replaceChildren(
+    new Option("全部來源與紀錄", ""),
+    new Option("僅顯示：有服用薄血藥", "__blood_thinner__"),
+    ...reelIds.map(id => new Option(`來源 Reel：${id}`, id)),
+  );
+  if ([...reelFilter.options].some(opt => opt.value === current)) reelFilter.value = current;
+}
+
 function renderRecords() {
   const term = search.value.trim().toLowerCase();
-  const matches = records.filter(record => !term ||
-    record.submission_id.toLowerCase().includes(term) ||
-    record.name?.toLowerCase().includes(term),
-  );
+  const filterVal = reelFilter?.value || "";
+  const matches = records.filter(record => {
+    if (filterVal === "__blood_thinner__" && !record.blood_thinner) return false;
+    if (filterVal && filterVal !== "__blood_thinner__" && record.reel_id !== filterVal) return false;
+    return !term ||
+      record.submission_id.toLowerCase().includes(term) ||
+      record.name?.toLowerCase().includes(term) ||
+      record.reel_id?.toLowerCase().includes(term);
+  });
   recordsList.replaceChildren(...matches.map(recordRow));
   table.hidden = matches.length === 0;
   status.textContent = matches.length
     ? `共 ${matches.length} 筆紀錄。時間以香港時間顯示。`
-    : term ? "搵唔到符合條件嘅紀錄。" : "暫未有問卷紀錄。";
+    : (term || filterVal) ? "搵唔到符合條件嘅紀錄。" : "暫未有問卷紀錄。";
 }
 
 function renderFunnelStages(stages) {
@@ -126,6 +178,41 @@ function renderFunnelBreakdown(rows) {
   }
 }
 
+function renderReelBreakdown(rows = []) {
+  if (!funnelReelBreakdown) return;
+  funnelReelBreakdown.replaceChildren();
+  if (!rows.length) {
+    const empty = funnelReelBreakdown.insertRow().insertCell();
+    empty.colSpan = 6;
+    empty.textContent = "暫無來源 Reel 分項明細";
+    return;
+  }
+  for (const { reel_id, axis_code, page_views, q7_completed, unlocked, wa_clicks } of rows) {
+    const row = funnelReelBreakdown.insertRow();
+    for (const text of [reel_id, axis_code, ...[page_views, q7_completed, unlocked, wa_clicks].map(value => countFormat.format(value))]) {
+      row.insertCell().textContent = text;
+    }
+  }
+}
+
+function renderV2Events(events = []) {
+  if (!funnelV2Events) return;
+  funnelV2Events.replaceChildren();
+  if (!events.length) {
+    const empty = funnelV2Events.insertRow().insertCell();
+    empty.colSpan = 4;
+    empty.textContent = "暫無 V2 細粒度事件紀錄";
+    return;
+  }
+  for (const { event_name, label, sessions, pct_of_landing } of events) {
+    const row = funnelV2Events.insertRow();
+    row.insertCell().textContent = event_name;
+    row.insertCell().textContent = label;
+    row.insertCell().textContent = countFormat.format(sessions);
+    row.insertCell().textContent = `${pct_of_landing.toFixed(1)}%`;
+  }
+}
+
 async function loadFunnel() {
   funnelRequest?.abort();
   const request = funnelRequest = new AbortController();
@@ -134,6 +221,8 @@ async function loadFunnel() {
   downloadFunnel.hidden = true;
   funnelStages.replaceChildren();
   funnelBreakdown.replaceChildren();
+  funnelReelBreakdown?.replaceChildren();
+  funnelV2Events?.replaceChildren();
 
   const filters = new URLSearchParams();
   if (custom) {
@@ -153,12 +242,14 @@ async function loadFunnel() {
   try {
     const response = await fetch(statsUrl, { credentials: "same-origin", cache: "no-store", signal: request.signal });
     if (!response.ok) throw response;
-    const { stages, by_day_axis } = await response.json();
+    const { stages, by_day_axis, v2_events = [], by_reel = [] } = await response.json();
     if (request.signal.aborted) return;
     const visits = stages.find(stage => stage.event_name === "page_view")?.sessions ?? 0;
     const unlocked = stages.find(stage => stage.event_name === "step10_unlocked")?.sessions ?? 0;
     renderFunnelStages(stages);
     renderFunnelBreakdown(by_day_axis);
+    renderReelBreakdown(by_reel);
+    renderV2Events(v2_events);
     funnelStatus.textContent = stages.some(stage => stage.sessions)
       ? `總入頁 ${countFormat.format(visits)} 次，成功解鎖 ${countFormat.format(unlocked)} 次。`
       : "所選條件暫無漏斗事件紀錄。";
@@ -196,6 +287,7 @@ async function load() {
     ({ records } = await response.json());
     downloadCsv.hidden = false;
     searchWrap.hidden = records.length === 0;
+    populateReelFilter();
     renderRecords();
   } catch {
     status.textContent = "暫時未能載入紀錄，請重新載入。";
@@ -206,6 +298,7 @@ async function load() {
 
 refresh.addEventListener("click", load);
 search.addEventListener("input", renderRecords);
+reelFilter?.addEventListener("change", renderRecords);
 for (const control of [funnelDays, funnelDay, funnelAxis, funnelFrom, funnelTo]) {
   control.addEventListener("change", loadFunnel);
 }

@@ -1,12 +1,13 @@
 import { REELS_REGISTRY, resolveEntry } from "./reels-registry.mjs";
+import { cleanFunnelSource, isFunnelSessionKey, isValidFunnelEvent } from "./funnel.mjs";
 import {
   AGE_RANGES, AXES_META, CLIP_TRIM_SECONDS, DISTRICTS, GENDERS, OFFLINE_STEPS,
   Q7_GOAL, YES_NO_GROUPS, buildBookingDates, computeBMI, evaluateAxesV2,
   hasRedFlagsV2, normalizeAnswerState,
 } from "./quiz-v2-data.mjs";
 
-const MEDIA_ROOT = "/demo/reels-quiz/media/";
-const V2_MEDIA_ROOT = "/reels-quiz-v2/media/";
+const MEDIA_ROOT = "/reels-quiz/media/";
+const V2_MEDIA_ROOT = "/reels-quiz/media/";
 const V2_CUSTOM_CLIPS = new Set([
   "02a-q1-metabolic", "02b-q1-mito", "02c-q1-gut", "02d-q1-dual",
   "03-q2-metabolic", "04-q3-mito", "05-q4-gut", "06-q5-meds", "07-q6-safety",
@@ -231,9 +232,14 @@ function isValidEmail(v) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
 }
 
-function isValidPhone(v) {
+function normalizePhone8Digits(v) {
   const digits = String(v || "").replace(/[\s\-+()]/g, "");
-  return /^\d{8,15}$/.test(digits);
+  if (/^852\d{8}$/.test(digits)) return digits.slice(3);
+  return digits;
+}
+
+function isValidPhone(v) {
+  return /^\d{8}$/.test(normalizePhone8Digits(v));
 }
 
 export function initQuizV2(win = window) {
@@ -251,6 +257,7 @@ export function initQuizV2(win = window) {
   };
   const state = {
     submissionId: win.crypto?.randomUUID?.() || `proto-${Date.now()}`,
+    submissionToken: win.crypto?.randomUUID?.() || `token-${Date.now()}`,
     reelId: entry.reelId,
     day: entry.day,
     axis: entry.axis,
@@ -325,15 +332,148 @@ export function initQuizV2(win = window) {
       : `<div class="mock-log-item">尚無事件紀錄</div>`;
   }
 
+  const funnelSrc = cleanFunnelSource(params.get("src"));
+  const funnelSent = new Set();
+  let funnelSessionKey;
+
+  function getFunnelSessionKey() {
+    if (funnelSessionKey && isFunnelSessionKey(funnelSessionKey)) return funnelSessionKey;
+    const seenAt = Date.now();
+    const visitScope = `${state.reelId}:${state.axis}`;
+    let visits = {};
+    try {
+      const raw = win.sessionStorage?.getItem("hd_reels_funnel_sid_v1");
+      const decoded = raw ? JSON.parse(raw) : null;
+      if (decoded && typeof decoded === "object" && !Array.isArray(decoded)) visits = decoded;
+    } catch {
+      // Ignore storage errors.
+    }
+    const saved = visits[visitScope];
+    if (isFunnelSessionKey(saved?.key) && Number.isFinite(saved.seenAt) && seenAt - saved.seenAt <= STORAGE_TTL_MS) {
+      funnelSessionKey = saved.key;
+    } else {
+      funnelSessionKey = win.crypto?.randomUUID?.() || `${seenAt.toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
+    }
+    try {
+      visits[visitScope] = { key: funnelSessionKey, seenAt };
+      win.sessionStorage?.setItem("hd_reels_funnel_sid_v1", JSON.stringify(visits));
+    } catch {
+      // Ignore storage errors.
+    }
+    return funnelSessionKey;
+  }
+
+  function sendBackendTrack(event) {
+    if (devMode || !isValidFunnelEvent(event) || funnelSent.has(event)) return;
+    if (typeof win.fetch !== "function" && typeof win.navigator?.sendBeacon !== "function") return;
+    try {
+      const device_type = win.innerWidth > 768 ? "desktop" : "mobile";
+      const body = JSON.stringify({
+        session_key: getFunnelSessionKey(),
+        event_name: event,
+        day: state.day,
+        axis: state.axis,
+        entry_id: state.reelId,
+        src: funnelSrc,
+        device_type,
+      });
+      if (typeof win.navigator?.sendBeacon === "function" && typeof win.Blob === "function") {
+        if (win.navigator.sendBeacon("/api/track", new win.Blob([body], { type: "application/json" }))) {
+          funnelSent.add(event);
+          return;
+        }
+      }
+      if (typeof win.fetch === "function") {
+        funnelSent.add(event);
+        win.fetch("/api/track", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body,
+          keepalive: true,
+          credentials: "omit",
+        }).then(res => { if (!res?.ok) funnelSent.delete(event); }, () => funnelSent.delete(event));
+      }
+    } catch {
+      // Tracking never blocks quiz UX.
+    }
+  }
+
   function track(event, extra = {}) {
     tracker.track(event, { reelId: state.reelId, axis: state.axis, step: state.step, ...extra });
+    sendBackendTrack(event);
     refreshMockLog();
+  }
+
+  function buildSubmitPayload(eventType) {
+    const isTriage = eventType === "triage_aborted_level1";
+    const answers = isTriage
+      ? {
+        yesNo: {
+          q6_1: normalizeAnswerState(state.answers.yesNo.q6_1) || "no",
+          q6_2: normalizeAnswerState(state.answers.yesNo.q6_2) || "no",
+          q6_3: normalizeAnswerState(state.answers.yesNo.q6_3) || "no",
+        },
+      }
+      : {
+        q1: state.answers.q1,
+        yesNo: { ...state.answers.yesNo },
+        q7: state.answers.q7,
+      };
+    return {
+      submission_id: state.submissionId,
+      submission_token: state.submissionToken,
+      submitted_at: new Date().toISOString(),
+      event_type: eventType,
+      day_entry: state.day,
+      axis_entry: state.axis,
+      reel_id: state.reelId,
+      answers,
+      user: isTriage ? null : {
+        ...state.user,
+        name: state.user.name.trim(),
+        phone: normalizePhone8Digits(state.user.phone),
+        email: state.user.email.trim(),
+      },
+      booking: eventType === "booking_intent" ? {
+        store: state.booking.loc,
+        loc: state.booking.loc,
+        date: state.booking.date,
+        weekday: state.booking.weekday,
+        timeSlot: state.booking.time,
+      } : null,
+    };
+  }
+
+  async function postSubmit(eventType) {
+    const payload = buildSubmitPayload(eventType);
+    tracker.recordSubmission(eventType, payload);
+    if (devMode || typeof win.fetch !== "function") return { ok: true };
+    const response = await win.fetch("/api/submit", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: eventType === "triage_aborted_level1",
+      credentials: "omit",
+    });
+    if (!response.ok) {
+      let msg = "暫時儲存唔到，請稍後再試。";
+      try {
+        const data = await response.json();
+        if (data?.error) msg = data.error;
+      } catch {
+        // Fallback to default message.
+      }
+      return { ok: false, error: msg };
+    }
+    return { ok: true };
   }
 
   function saveTabState() {
     try {
       win.sessionStorage?.setItem(storageKey, JSON.stringify({
         ts: Date.now(),
+        submissionId: state.submissionId,
+        submissionToken: state.submissionToken,
         step: state.step,
         phase: state.phase,
         ynIndex: state.ynIndex,
@@ -361,6 +501,8 @@ export function initQuizV2(win = window) {
         win.sessionStorage.removeItem(storageKey);
         return;
       }
+      if (saved.submissionId) state.submissionId = saved.submissionId;
+      if (saved.submissionToken) state.submissionToken = saved.submissionToken;
       if (saved.answers) {
         state.answers = {
           q1: saved.answers.q1 || "",
@@ -1253,6 +1395,7 @@ export function initQuizV2(win = window) {
     track(`${groupKey}_submit`);
     if (groupKey === "q6") {
       if (hasRedFlagsV2(state.answers)) {
+        void postSubmit("triage_aborted_level1").catch(() => {});
         goStep("safety_stop", "video");
         return;
       }
@@ -1375,7 +1518,7 @@ export function initQuizV2(win = window) {
       return;
     }
     if (!isValidPhone(u.phone)) {
-      if (statusEl) statusEl.textContent = "請填寫有效嘅 WhatsApp 電話號碼（至少 8 位數字）。";
+      if (statusEl) statusEl.textContent = "請填寫有效嘅 8 位香港 WhatsApp 電話號碼。";
       return;
     }
     if (!isValidEmail(u.email)) {
@@ -1396,17 +1539,34 @@ export function initQuizV2(win = window) {
     }
 
     if (statusEl) statusEl.textContent = "";
-    state.paidLocked = true;
-    tracker.recordSubmission("report_unlock", {
-      submissionId: state.submissionId,
-      reelId: state.reelId,
-      axis: state.axis,
-      answers: state.answers,
-      user: { ...u },
+    const finishUnlock = () => {
+      state.paidLocked = true;
+      track("step10_unlocked");
+      saveTabState();
+      goStep("report1", "video");
+    };
+
+    if (devMode || typeof win.fetch !== "function") {
+      void postSubmit("quiz_unlocked");
+      finishUnlock();
+      return;
+    }
+
+    const submitBtn = doc.querySelector('[data-click="unlockReportNow"]');
+    if (submitBtn) submitBtn.disabled = true;
+    if (statusEl) statusEl.textContent = "正在整理並儲存你嘅個人分析報告…";
+    postSubmit("quiz_unlocked").then(res => {
+      if (submitBtn) submitBtn.disabled = false;
+      if (!res.ok) {
+        if (statusEl) statusEl.textContent = res.error;
+        return;
+      }
+      if (statusEl) statusEl.textContent = "";
+      finishUnlock();
+    }, () => {
+      if (submitBtn) submitBtn.disabled = false;
+      if (statusEl) statusEl.textContent = "暫時儲存唔到，請稍後再試。";
     });
-    track("step10_unlocked");
-    saveTabState();
-    goStep("report1", "video");
   }
 
   function selectDistrict(loc) {
@@ -1440,13 +1600,27 @@ export function initQuizV2(win = window) {
 
   function confirmBookingSubmit() {
     track("booking_submit_intent", { loc: state.booking.loc, date: state.booking.date, time: state.booking.time });
-    tracker.recordSubmission("booking_intent", {
-      submissionId: state.submissionId,
-      reelId: state.reelId,
-      booking: { ...state.booking },
+    if (devMode || typeof win.fetch !== "function") {
+      void postSubmit("booking_intent");
+      saveTabState();
+      goStep("booking_done", "panel");
+      return;
+    }
+
+    const submitBtn = doc.querySelector('[data-click="confirmBookingSubmit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    postSubmit("booking_intent").then(res => {
+      if (submitBtn) submitBtn.disabled = false;
+      if (!res.ok) {
+        win.alert?.(res.error);
+        return;
+      }
+      saveTabState();
+      goStep("booking_done", "panel");
+    }, () => {
+      if (submitBtn) submitBtn.disabled = false;
+      win.alert?.("暫時儲存唔到預約意向，請稍後再試。");
     });
-    saveTabState();
-    goStep("booking_done", "panel");
   }
 
   function declineBookingToGroup() {

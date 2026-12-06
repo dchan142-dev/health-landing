@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { DAY_TO_AXIS } from "../reels-quiz/quiz-data.mjs";
+import { YES_NO_GROUPS, normalizeAnswerState } from "../reels-quiz/quiz-v2-data.mjs";
 import { application } from "./runtime.mjs";
 
 const mainOrigin = "https://health-decoder.com";
@@ -18,7 +19,8 @@ const csvHeaders = [
   "來源 Day", "來源 Axis", "BMI", "BMI 分類", "BMI 提示", "優先方向",
   "糖脂代謝（%）", "體力與肌力（%）", "腸胃與發炎（%）", "用藥配合（%）",
   "第1題", "第2題", "第3題", "第4題", "第5題", "第6題", "第7題",
-  "意向門市", "意向日期", "星期", "意向時段", "客戶版報告 PDF 下載連結",
+  "意向會面地區", "意向日期", "星期", "意向時段", "客戶版報告 PDF 下載連結",
+  "來源 Reel", "薄血藥標記", "確認訊號數", "待核對數",
 ];
 const privateHeaders = {
   "cache-control": "private, no-store, max-age=0",
@@ -96,7 +98,7 @@ async function exportFunnel(params, store) {
 
   const requestedDays = Number(params.get("days"));
   const days = from || to ? null : funnelWindows.includes(requestedDays) ? requestedDays : 7;
-  const { stages, by_day_axis } = await store.getFunnelStats({ days, from, to, dayCode: day, axisCode: axis });
+  const { stages, by_day_axis, v2_events = [], by_reel = [] } = await store.getFunnelStats({ days, from, to, dayCode: day, axisCode: axis });
   if (params.get("format") === "csv") {
     const filename = `reels-funnel-${days ? `${days}d` : "custom"}${day ? `-day${day}` : ""}${axis ? `-${axis}` : ""}.csv`;
     return csvDownload([
@@ -105,13 +107,39 @@ async function exportFunnel(params, store) {
         [event_name, label, sessions, pct_of_landing, retention_from_prev, drop_from_prev]),
     ], filename);
   }
-  return json({ ok: true, filters: { days, from, to, day: day ?? "all", axis: axis ?? "all" }, stages, by_day_axis }, 200);
+  return json({ ok: true, filters: { days, from, to, day: day ?? "all", axis: axis ?? "all" }, stages, by_day_axis, v2_events, by_reel }, 200);
+}
+
+function formatCsvAnswer(answers, key) {
+  if (!answers) return "";
+  if (answers.yesNo && Object.hasOwn(YES_NO_GROUPS, key)) {
+    const group = YES_NO_GROUPS[key];
+    const yesList = [];
+    const unsureList = [];
+    for (const item of group.items) {
+      const state = normalizeAnswerState(answers.yesNo[item.id]);
+      if (state === "yes") yesList.push(item.short || item.text);
+      else if (state === "unsure") unsureList.push(item.short || item.text);
+    }
+    const parts = [];
+    if (yesList.length) parts.push(`有：${yesList.join("、")}`);
+    if (unsureList.length) parts.push(`唔清楚：${unsureList.join("、")}`);
+    return parts.length ? parts.join("；") : "全部選擇「冇」";
+  }
+  const value = answers[key];
+  return Array.isArray(value) ? value.join("；") : value;
 }
 
 function csvRow(record, origin) {
   const { user, bmi, ratios, answers, booking } = record;
   const date = new Date(record.submitted_at);
   const time = Number.isFinite(date.getTime()) ? hkTimestamp.format(date) : "";
+  const district = booking?.loc || booking?.district || booking?.store;
+  const hasBloodThinner = typeof record.blood_thinner === "boolean"
+    ? record.blood_thinner
+    : (answers?.yesNo
+      ? normalizeAnswerState(answers.yesNo.q5_3) === "yes"
+      : Array.isArray(answers?.q5) && answers.q5.some(v => String(v).includes("薄血藥")));
   return [
     record.submission_id, time, record.submitted_at, record.event_type,
     user?.name, user?.phone, user?.email, user?.ageRange, user?.gender,
@@ -119,18 +147,35 @@ function csvRow(record, origin) {
     typeof user?.marketingConsent === "boolean" ? (user.marketingConsent ? "同意" : "未同意") : "",
     record.day_entry, record.axis_entry, bmi?.bmi, bmi?.status, bmi?.risk, record.top_axis,
     ...axisKeys.map((key) => ratios?.[key]),
-    ...answerKeys.map((key) => Array.isArray(answers?.[key]) ? answers[key].join("；") : answers?.[key]),
-    booking?.store, booking?.date, booking?.weekday, booking?.timeSlot,
+    ...answerKeys.map((key) => formatCsvAnswer(answers, key)),
+    district, booking?.date, booking?.weekday, booking?.timeSlot,
     reportLink(record, origin),
+    record.reel_id || "",
+    hasBloodThinner ? "有服用薄血藥" : "無",
+    record.confirmed_count ?? "",
+    record.unsure_count ?? "",
   ];
 }
 
 function recordSummary(record, origin) {
+  const answers = record.answers;
+  const hasBloodThinner = typeof record.blood_thinner === "boolean"
+    ? record.blood_thinner
+    : (answers?.yesNo
+      ? normalizeAnswerState(answers.yesNo.q5_3) === "yes"
+      : Array.isArray(answers?.q5) && answers.q5.some(v => String(v).includes("薄血藥")));
   return {
     submission_id: record.submission_id,
     submitted_at: record.submitted_at,
     event_type: record.event_type,
     name: record.user?.name ?? null,
+    reel_id: record.reel_id || "",
+    axis_entry: record.axis_entry || "",
+    top_axis: record.top_axis || "",
+    blood_thinner: hasBloodThinner,
+    is_low_signal: Boolean(record.is_low_signal),
+    confirmed_count: record.confirmed_count ?? null,
+    unsure_count: record.unsure_count ?? null,
     booking: record.booking ?? null,
     report_url: reportLink(record, origin),
   };

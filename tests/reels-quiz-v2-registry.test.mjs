@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REELS_REGISTRY, resolveEntry } from "../reels-quiz-v2/reels-registry.mjs";
+import { REELS_REGISTRY, resolveEntry } from "../reels-quiz/reels-registry.mjs";
 
 test("registry maps all 30 new Reels and 9 Live clips to valid axes", () => {
   const validAxes = new Set(["metabolic", "mito", "gut", "dual"]);

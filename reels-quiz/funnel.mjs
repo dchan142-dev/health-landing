@@ -1,3 +1,5 @@
+import { REEL_TO_AXIS } from "../reels-quiz/quiz-data.mjs";
+
 const FUNNEL_STORAGE_KEY = "hd_reels_funnel_sid_v1";
 const INACTIVITY_LIMIT_MS = 48 * 60 * 60 * 1000;
 const FUNNEL_TAG = /^[a-zA-Z0-9_:-]{0,64}$/;
@@ -13,6 +15,7 @@ export function isFunnelSessionKey(value) {
 export function cleanFunnelEntry(value, day, axis) {
   if (typeof value !== "string" || !FUNNEL_TAG.test(value)) return "";
   const tag = value.toLowerCase();
+  if (Object.hasOwn(REEL_TO_AXIS, tag)) return tag;
   return [`${day}:${axis}`, `reel:${day}`, `day${day}`, `day-${day}`].includes(tag) ? tag : "";
 }
 
@@ -40,6 +43,43 @@ export const FUNNEL_EVENTS = Object.freeze({
   step12_booking: "15. 進入預約頁",
   step13_wa_click: "16. 點擊打開 WhatsApp",
 });
+
+const V2_STEP_PATTERN = /^step_(welcome|q[1-7]|review|safety_stop|no_need_exit|checkout|report1|offline_flow|booking|booking_done|post_whatsapp|report_anchor|group_exit)_(video|panel)$/;
+const V2_ANS_PATTERN = /^ans_q[2-6]_[1-4]_(yes|no|unsure)$/;
+const V2_EDIT_PATTERN = /^review_edit_q[1-7]$/;
+const V2_REPLAY_PATTERN = /^replay_(welcome|q[1-7]|review|safety_stop|report1|offline_flow|booking)$/;
+const V2_BOOKING_LOC_PATTERN = /^booking_loc_/;
+const V2_SPEED_PATTERN = /^video_speed_(1|1\.25|1\.5)$/;
+
+export const V2_FIXED_EVENTS = Object.freeze({
+  review_zero_signal_blocked: "覆核頁：全冇防呆攔截",
+  no_need_exit_enter: "進入日常保養群組分流頁",
+  booking_date_select: "預約頁：選擇日期",
+  booking_slot_select: "預約頁：選擇時段",
+  booking_submit_intent: "預約頁：送出意向預約",
+  booking_decline_to_group: "預約頁：暫未想預約轉入群組",
+  wa_followup_click: "預約後：點擊未收到回覆跟進",
+  report_anchor_view: "預約後：重溫唯讀報告存檔頁",
+  group_wa_click: "群組頁：點擊加入 WhatsApp 群組",
+  group_fb_click: "群組頁：點擊加入 Facebook 群組",
+  video_mute: "影片：靜音",
+  video_unmute: "影片：取消靜音",
+});
+
+export function isV2FunnelEvent(eventName) {
+  if (typeof eventName !== "string" || eventName.length > 40) return false;
+  return Object.hasOwn(V2_FIXED_EVENTS, eventName) ||
+    V2_STEP_PATTERN.test(eventName) ||
+    V2_ANS_PATTERN.test(eventName) ||
+    V2_EDIT_PATTERN.test(eventName) ||
+    V2_REPLAY_PATTERN.test(eventName) ||
+    V2_BOOKING_LOC_PATTERN.test(eventName) ||
+    V2_SPEED_PATTERN.test(eventName);
+}
+
+export function isValidFunnelEvent(eventName) {
+  return typeof eventName === "string" && (Object.hasOwn(FUNNEL_EVENTS, eventName) || isV2FunnelEvent(eventName));
+}
 
 export function createFunnelTracker({ day, axis, params, devMode }, browser = window) {
   if (devMode) return () => {};

@@ -2,12 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
-import { getEffectiveDuration, getCtaRevealThreshold, getQuestionCode, getStepVisualMeta, createMockTracker, initQuizV2 } from "../reels-quiz-v2/quiz-v2.mjs";
+import { getEffectiveDuration, getCtaRevealThreshold, getQuestionCode, getStepVisualMeta, createMockTracker, initQuizV2 } from "../reels-quiz/quiz-v2.mjs";
 
-const htmlSource = readFileSync(new URL("../reels-quiz-v2/index.html", import.meta.url), "utf8");
+const htmlSource = readFileSync(new URL("../reels-quiz/index.html", import.meta.url), "utf8");
 
 function mountQuiz(search = "?reel=r10&dev=1") {
-  const dom = new JSDOM(htmlSource, { url: `http://localhost:3010/reels-quiz-v2/${search}` });
+  const dom = new JSDOM(htmlSource, { url: `http://localhost:3010/reels-quiz/${search}` });
   const { window } = dom;
   const video = window.document.getElementById("duncanVideo");
   video.load = () => {};
@@ -150,7 +150,7 @@ test("Q2 video timeupdate ignores seeking, preserves playback rate on loadedmeta
   Object.defineProperty(video, "duration", { configurable: true, value: 4.2 });
 
   app.goStep("q2", "video");
-  assert.match(video.src, /\/reels-quiz-v2\/media\/03-q2-metabolic\.mp4$/);
+  assert.match(video.src, /\/reels-quiz\/media\/03-q2-metabolic\.mp4$/);
   document.getElementById("speedVideoBtn").click(); // 1 -> 1.5x
   assert.equal(video.defaultPlaybackRate, 1.5);
   video.playbackRate = 1.0; // simulate Safari resetting rate on clip load
@@ -181,7 +181,7 @@ test("Q2 video timeupdate ignores seeking, preserves playback rate on loadedmeta
 });
 
 test("sessionStorage restore enforces safety_stop on red flags and preserves editingFromReview", () => {
-  const dom = new JSDOM(htmlSource, { url: "http://localhost:3010/reels-quiz-v2/?reel=r01&dev=1" });
+  const dom = new JSDOM(htmlSource, { url: "http://localhost:3010/reels-quiz/?reel=r01&dev=1" });
   const { window } = dom;
   const video = window.document.getElementById("duncanVideo");
   video.load = () => {};
@@ -201,7 +201,7 @@ test("sessionStorage restore enforces safety_stop on red flags and preserves edi
   assert.equal(app1.state.paidLocked, false);
 
   // Case 2: editingFromReview survives reload
-  const dom2 = new JSDOM(htmlSource, { url: "http://localhost:3010/reels-quiz-v2/?reel=r01&dev=1" });
+  const dom2 = new JSDOM(htmlSource, { url: "http://localhost:3010/reels-quiz/?reel=r01&dev=1" });
   const v2 = dom2.window.document.getElementById("duncanVideo");
   v2.load = () => {};
   v2.pause = () => {};

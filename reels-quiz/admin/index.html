@@ -97,19 +97,55 @@
             </table>
           </div>
         </details>
+        <details class="hd-funnel-breakdown">
+          <summary class="hd-breakdown-summary">各來源 Reel 轉化明細（r01–r30 / live01–09 / 徵狀入口）</summary>
+          <div class="hd-table-wrap">
+            <table class="hd-breakdown-table">
+              <thead>
+                <tr>
+                  <th scope="col">來源 Reel</th><th scope="col">Axis</th><th scope="col">總入頁</th>
+                  <th scope="col">完成 Q7</th><th scope="col">解鎖報告</th><th scope="col">點擊 WhatsApp</th>
+                </tr>
+              </thead>
+              <tbody id="funnel-reel-tbody"></tbody>
+            </table>
+          </div>
+        </details>
+        <details class="hd-funnel-breakdown">
+          <summary class="hd-breakdown-summary">V2 細粒度事件統計（每頁進出、逐題、防呆與跟進）</summary>
+          <div class="hd-table-wrap">
+            <table class="hd-breakdown-table">
+              <thead>
+                <tr>
+                  <th scope="col">事件代碼</th><th scope="col">說明</th><th scope="col">不重複工作階段數</th><th scope="col">佔入頁比例</th>
+                </tr>
+              </thead>
+              <tbody id="funnel-v2-events-tbody"></tbody>
+            </table>
+          </div>
+        </details>
       </section>
-      <label class="record-search" id="search-wrap" hidden>
-        搜尋稱呼或查閱編號
-        <input id="record-search" type="search" autocomplete="off">
-      </label>
+      <div class="hd-record-filters" id="search-wrap" hidden>
+        <label class="record-search">
+          搜尋稱呼、來源 Reel 或查閱編號
+          <input id="record-search" type="search" autocomplete="off">
+        </label>
+        <label class="record-search">
+          篩選來源 Reel / 標記
+          <select id="record-reel-filter" class="hd-select">
+            <option value="">全部來源與紀錄</option>
+            <option value="__blood_thinner__">僅顯示：有服用薄血藥</option>
+          </select>
+        </label>
+      </div>
       <div class="record-table" id="table" hidden>
         <table aria-label="Reels 問卷紀錄">
           <thead>
             <tr>
               <th scope="col">提交時間</th>
-              <th scope="col">稱呼</th>
-              <th scope="col">進度</th>
-              <th scope="col">預約意向</th>
+              <th scope="col">稱呼／來源</th>
+              <th scope="col">進度／標記</th>
+              <th scope="col">會面地區意向</th>
               <th scope="col">客人報告</th>
             </tr>
           </thead>

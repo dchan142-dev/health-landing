@@ -105,10 +105,12 @@ test("the static build retains the website and production Reels questionnaire wh
     "intake/app.mjs",
     "intake/schema.mjs",
     "reels-quiz/index.html",
-    "reels-quiz/quiz.mjs",
+    "reels-quiz/quiz-v2.mjs",
     "reels-quiz/funnel.mjs",
     "reels-quiz/quiz-data.mjs",
-    "reels-quiz/quiz.css",
+    "reels-quiz/quiz-v2-data.mjs",
+    "reels-quiz/reels-registry.mjs",
+    "reels-quiz/quiz-v2.css",
     "reels-quiz/admin/index.html",
     "reels-quiz/admin/app.mjs",
     "reels-quiz/admin/style.css",
@@ -137,7 +139,7 @@ test("the static build retains the website and production Reels questionnaire wh
 
   for (const base of ["reels-quiz"]) {
     for (const [page, style, module] of [
-      ["index.html", "quiz.css", "quiz.mjs"],
+      ["index.html", "quiz-v2.css", "quiz-v2.mjs"],
       ["admin/index.html", "admin/style.css", "admin/app.mjs"],
     ]) {
       const dom = new JSDOM(await readFile(join("dist", base, page), "utf8"));
@@ -148,11 +150,10 @@ test("the static build retains the website and production Reels questionnaire wh
     }
   }
 
-  const v1 = await readFile("dist/reels-quiz/quiz.mjs", "utf8");
-  assert.match(v1, /["']\/demo\/reels-quiz\/media\/["']/);
-  assert.match(v1, /["']\/api\/submit["']/);
-  assert.match(v1, /\bhd_reels_v3:/);
-  assert.doesNotMatch(v1, /\/api\/(?:submit|event)-v2|\bhd_reels_v4:/);
+  const prodQuiz = await readFile("dist/reels-quiz/quiz-v2.mjs", "utf8");
+  assert.match(prodQuiz, /["']\/reels-quiz\/media\/["']/);
+  assert.match(prodQuiz, /["']\/api\/submit["']/);
+  assert.match(prodQuiz, /["']\/api\/track["']/);
 });
 
 test("the static build requires every entry point to be an HTML file", async (t) => {

@@ -1,10 +1,10 @@
 # Health Decoder · ReelQuiz V2 最終定案規格書（SPEC）與改動紀錄
 
 - **最後更新**：2026-12-06
-- **狀態**：**V2 前端 Pre-production 原型已獲 Duncan 實機測試確認**（分支 `feat/reels-quiz-v2-prototype`，最新 commit `b76215a`，預覽網址 `https://health-landing-bzn6oyhd5-hdd3.vercel.app/reels-quiz-v2/?reel=r01`）
-- **目標目錄**：`/Users/duncanchan/Documents/GitHub/health-landing/reels-quiz-v2/`
-- **線上 V1 現況**：`main` 分支（`https://health-decoder.com/reels-quiz/`）已同步先升級動態入口路由、公平 4 軸計分與見面共識閘口（commit `8b0dc69`），確保 ManyChat 連結即時生效且零中斷。
-- **下一階段（待啟動）**：PDF 報告格式與內容改版（`server/reels-report-pdf.mjs`）＋ V2 正式接駁 `/api/submit`、`/api/track`、PostgreSQL 與 Admin 後台並取代現有 `/reels-quiz/` 上線。
+- **狀態**：**V2 已正式上線（Production Live）**（`main` 分支最新 commit `956f3bd`，正式網址 `https://health-decoder.com/reels-quiz/`）
+- **目標目錄**：`/Users/duncanchan/Documents/GitHub/health-landing/reels-quiz/`（舊預覽路徑 `/reels-quiz-v2/` 已設自動保留參數轉址至 `/reels-quiz/`）
+- **V1 歷史備份**：已完整匯出 V1 上線期間 29 筆問卷紀錄（含 23 筆真實客戶版 CSV）、近 30 日漏斗統計及 17 份客人 PDF 至本機 `archives/reels-v1-2026-12-06/`（已列入 `.gitignore`）。
+- **Phase 2 完成狀態**：PDF 報告改版（`server/reels-report-pdf.mjs`）、V2 正式接駁 `/api/submit`、`/api/track`、PostgreSQL 與 Admin 後台（`/reels-quiz/admin/`）、以及舊版 `demo/` 與 V1 前端檔案清理已全部完成並通過 108/108 自動化測試及線上實測。
 
 ---
 
@@ -145,14 +145,17 @@
 
 ---
 
-## 6. 下一階段待辦（Phase 2：正式上線前準備）
+## 6. Phase 2 正式上線紀錄（2026-12-06 已完成）
 
 1. **PDF 報告改版（`server/reels-report-pdf.mjs`）**：
-   - 四軸由高至低排序，第 1 名首要火頭改用警示紅框＋紅條（低訊號不誤發紅警）。
-   - BMI 超標（肥胖紅框／過重過輕橙框）高亮顯示。
-   - 全面去除「門市」改為「會面地區」，標明須經 WhatsApp 人工回覆確認。
-   - 第 2 頁支援 V2 18 題三態答案（已確認「有」＋ 待核對「唔清楚」＋ `Q5.3` 薄血藥獨立臨床提醒）並向下兼容舊 V1 紀錄。
-   - 升級整體版面卡片質感與頁碼，產出樣本 PDF 供 Duncan 審批。
-2. **正式後端接駁與上線**：
-   - V2 前端接駁 `/api/submit`、`/api/track`、`server/reels-store.mjs` 及 `/reels-quiz/admin/`（含新漏斗逐層統計與薄血藥標記）。
-   - 全套 `npm test` ＋ `npm run build` ＋ 手機 E2E 驗證通過後，合併至 `main` 取代現時 `/reels-quiz/` 正式上線。
+   - 四軸由高至低排序，第 1 名「首要核心火頭」改用警示紅框＋紅條（0 症狀低訊號轉用中性青綠卡），第 2 名（≥20%）使用琥珀橙，其餘冷靜灰。
+   - 香港華人標準 BMI 高亮（肥胖紅框、過重／過輕橙框、正常綠邊）。
+   - 徹底去除「門市」改為「意向會面地區」，標明須待 WhatsApp 專人人工回覆確認先算正式落實（中性平實語氣，無底色 Highlight，不用「才會」等負向字眼）。
+   - 第 2 頁支援 V2 18 題三態答案（已確認「有」、待核對「唔清楚」、全組「冇」）、`Q5.3` 薄血藥獨立臨床提醒卡、6 步見面流程與 `第 X 頁 / 共 Y 頁` 頁碼，並向下兼容 V1 舊紀錄。
+2. **正式後端接駁、Admin 升級與資源整合**：
+   - V2 前端正式接駁 `/api/submit`、`/api/track`、`server/reels-store.mjs` 及 `/reels-quiz/admin/`（支援 `reelId` 歸因、18 題三態、`meetingConsent` 校驗、`blood_thinner` 獨立標記、V2 細粒度事件與來源 Reel 統計，並保留 V1 歷史紀錄查詢與 PDF 下載）。
+   - 全部 16 條 MP4 統一集中於 `reels-quiz/media/`，移除舊 `demo/` 及 V1 `reels-quiz/quiz.mjs` / `quiz.css` 與頂層 `Pre-production` 原型提示列。
+   - 全套 `npm test`（**108 / 108 通過**）、`npm run build` 及 `https://health-decoder.com/reels-quiz/` 線上實測驗證通過。
+3. **V1 歷史備份與待辦清理**：
+   - V1 29 筆紀錄、近 30 日漏斗統計與 17 份 PDF 已備份至本機 `archives/reels-v1-2026-12-06/`（並產出剔除 6 筆測試紀錄之 `submissions-clean.csv`）。
+   - 待提供 Neon `DATABASE_URL` 或本機執行 `scripts/cleanup-v1-test-records.mjs --from-file=archives/reels-v1-2026-12-06/suspected-test-records.json --confirm-delete` 即可從線上資料庫移除該 6 筆舊測試紀錄。

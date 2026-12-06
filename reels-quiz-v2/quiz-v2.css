@@ -555,7 +555,7 @@ body.dev-mode .hud-row { display: flex; }
   border-color: rgba(255, 255, 255, 0.22);
   font-size: 14px;
 }
-/* Q1 / Q7 精簡底部浮層（上半部保留清晰人臉，下半部大字寬鬆單行按鈕，方便小屏手機點擊） */
+/* Q1 / Q7 精簡底部浮層（上半部保留清晰人臉，題目卡作視覺主體，選項輕量化不搶焦） */
 .glass-panel.sheet-mode {
   position: absolute;
   left: 0;
@@ -570,53 +570,66 @@ body.dev-mode .hud-row { display: flex; }
   background: linear-gradient(
     to top,
     rgba(4, 18, 20, 0.96) 0%,
-    rgba(4, 18, 20, 0.90) 80%,
-    rgba(4, 18, 20, 0.45) 95%,
+    rgba(4, 18, 20, 0.88) 78%,
+    rgba(4, 18, 20, 0.42) 94%,
     rgba(4, 18, 20, 0) 100%
   );
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   box-shadow: none;
-  padding: 28px 14px calc(14px + env(safe-area-inset-bottom, 0px));
-  gap: 10px;
+  padding: 20px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  gap: 9px;
+}
+.glass-panel.sheet-mode .panel-header {
+  background: var(--step-card-bg);
+  border: 2px solid var(--step-card-border);
+  border-top: 4.5px solid var(--step-accent);
+  border-radius: 16px;
+  padding: 11px 14px 12px;
+  gap: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .glass-panel.sheet-mode .step-badge {
-  background: var(--step-badge-bg);
-  color: var(--step-badge-text);
-  border: 1.5px solid var(--step-card-border);
-  font-size: 14.5px;
+  background: var(--step-grad);
+  color: var(--step-yes-solid-text);
+  border: none;
+  font-size: 13.5px;
   font-weight: 900;
-  padding: 4px 12px;
+  padding: 3px 10px;
 }
 .glass-panel.sheet-mode .panel-title {
   color: #FFFFFF;
-  font-size: 20px;
-  line-height: 1.3;
+  font-size: 21.5px;
+  font-weight: 900;
+  line-height: 1.34;
 }
 .glass-panel.sheet-mode .opt-stack {
-  gap: 9px;
+  gap: 7px;
 }
 .glass-panel.sheet-mode .opt-btn {
-  min-height: 52px;
-  background: var(--step-card-bg);
-  color: #FFFFFF;
-  border: 1.5px solid var(--step-card-border);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  font-size: 18px;
+  min-height: 44px;
+  background: rgba(255, 255, 255, 0.10);
+  color: #E2E8F0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.28;
-  padding: 11px 15px;
-  border-radius: 15px;
+  padding: 8px 14px;
+  border-radius: 13px;
 }
 .glass-panel.sheet-mode .opt-btn.selected {
   background: var(--step-yes-bg);
-  border-color: var(--step-accent);
+  border: 1.5px solid var(--step-accent);
   color: #FFFFFF;
 }
 .glass-panel.sheet-mode .opt-btn.muted-opt {
-  background: rgba(255, 255, 255, 0.10);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: #E2E8F0;
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #CBD5E1;
 }
 .glass-panel.sheet-mode .btn-secondary {
   min-height: 38px;

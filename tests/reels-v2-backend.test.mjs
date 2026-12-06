@@ -159,6 +159,9 @@ test("V2 submission enforces meetingConsent, valid reel_id, and complete yesNo s
   const badReel = v2UnlockPayload({ reel_id: "r99" });
   assert.equal((await postSubmit(badReel)).status, 400);
 
+  const legacyDayReel = v2UnlockPayload({ reel_id: "day05", day_entry: "05", axis_entry: "dual" });
+  assert.equal((await postSubmit(legacyDayReel)).status, 200);
+
   const missingItem = v2UnlockPayload();
   delete missingItem.answers.yesNo.q5_3;
   assert.equal((await postSubmit(missingItem)).status, 400);

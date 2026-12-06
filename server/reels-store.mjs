@@ -155,11 +155,13 @@ function readBooking(candidate, now) {
   return { store: district, date: available.iso, weekday: available.weekday, timeSlot: candidate.timeSlot };
 }
 
+const isValidReelId = value => Object.hasOwn(REEL_TO_AXIS, value) || /^day(0[1-9]|[12]\d|30)$/.test(value);
+
 function normalize(payload, now) {
   if (!object(payload)) throw inputError();
   const { submission_id, submission_token, submitted_at, event_type, day_entry = "01", axis_entry, reel_id } = payload;
   const cleanReelId = typeof reel_id === "string" ? reel_id.trim().toLowerCase() : "";
-  if (cleanReelId && !Object.hasOwn(REEL_TO_AXIS, cleanReelId)) throw inputError();
+  if (cleanReelId && !isValidReelId(cleanReelId)) throw inputError();
   if (!isUuid(submission_id) || !isUuid(submission_token) || submission_id.toLowerCase() === submission_token.toLowerCase() ||
       typeof submitted_at !== "string" || typeof event_type !== "string" || !Object.hasOwn(EVENT_RANK, event_type) ||
       typeof day_entry !== "string" || !Object.hasOwn(DAY_TO_AXIS, day_entry) ||

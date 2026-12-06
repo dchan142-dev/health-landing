@@ -255,9 +255,13 @@ export function initQuizV2(win = window) {
     name: "", phone: "", email: "", ageRange: "", gender: "",
     heightCm: "", weightKg: "", marketingConsent: false, meetingConsent: false,
   };
+  const makeUuid = () => win.crypto?.randomUUID?.() || "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
   const state = {
-    submissionId: win.crypto?.randomUUID?.() || `proto-${Date.now()}`,
-    submissionToken: win.crypto?.randomUUID?.() || `token-${Date.now()}`,
+    submissionId: makeUuid(),
+    submissionToken: makeUuid(),
     reelId: entry.reelId,
     day: entry.day,
     axis: entry.axis,

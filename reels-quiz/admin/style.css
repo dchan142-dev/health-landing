@@ -229,6 +229,29 @@ td a { display: inline-block; padding-block: 0.25rem; white-space: nowrap; font-
 }
 .hd-breakdown-table td::before { display: none; }
 .hd-breakdown-table th { background: #f1f5f9; font-weight: 700; }
+.hd-record-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.hd-cell-stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.hd-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.hd-badge-reel { background: #e0f2fe; color: #0369a1; }
+.hd-badge-warn { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+.hd-badge-muted { background: #f1f5f9; color: #475569; }
 @media (max-width: 46rem) {
   .hd-stage-row { grid-template-columns: 1fr; gap: 6px; }
   .hd-stage-metrics { text-align: left; }

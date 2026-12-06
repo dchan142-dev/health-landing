@@ -1,18 +1,27 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import pg from "pg";
-import { FUNNEL_EVENTS } from "../reels-quiz/funnel.mjs";
+import { FUNNEL_EVENTS, V2_FIXED_EVENTS, isV2FunnelEvent } from "../reels-quiz/funnel.mjs";
 import {
   AGE_RANGES,
   AXES_META,
   DAY_TO_AXIS,
   GENDERS,
   QUESTIONS,
+  REEL_TO_AXIS,
   STORES,
   buildBookingDates,
   computeBMI,
   evaluateAxes,
   hasRedFlags,
 } from "../reels-quiz/quiz-data.mjs";
+import {
+  AXES_META as AXES_META_V2,
+  Q7_GOAL as Q7_GOAL_V2,
+  YES_NO_GROUPS,
+  evaluateAxesV2,
+  hasRedFlagsV2,
+  normalizeAnswerState,
+} from "../reels-quiz/quiz-v2-data.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FUNNEL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -57,8 +66,7 @@ function inputError(status = 400) {
   return Object.assign(new Error("Invalid quiz submission"), { status });
 }
 
-function readAnswers(candidate, axis, triage) {
-  if (!object(candidate)) throw inputError();
+function readAnswersV1(candidate, axis, triage) {
   const ids = triage ? ["q6"] : ["q1", ...Object.keys(QUESTIONS)];
   const answers = {};
   for (const id of ids) {
@@ -81,9 +89,39 @@ function readAnswers(candidate, axis, triage) {
   return answers;
 }
 
-function readUser(candidate) {
+function readAnswersV2(candidate, axis, triage) {
+  if (!object(candidate.yesNo)) throw inputError();
+  const yesNo = {};
+  const groups = triage ? [YES_NO_GROUPS.q6] : Object.values(YES_NO_GROUPS);
+  for (const group of groups) {
+    for (const item of group.items) {
+      const norm = normalizeAnswerState(candidate.yesNo[item.id]);
+      if (!norm) throw inputError();
+      yesNo[item.id] = norm;
+    }
+  }
+  const answers = { yesNo };
+  if (!triage) {
+    if (!AXES_META_V2[axis].q1Opts.some(option => option.val === candidate.q1)) throw inputError();
+    if (!Q7_GOAL_V2.opts.some(option => option.val === candidate.q7)) throw inputError();
+    answers.q1 = candidate.q1;
+    answers.q7 = candidate.q7;
+  }
+  if (hasRedFlagsV2(answers) !== triage) throw inputError();
+  return answers;
+}
+
+function readAnswers(candidate, axis, triage) {
   if (!object(candidate)) throw inputError();
-  const { ageRange, gender, marketingConsent } = candidate;
+  if (object(candidate.yesNo)) {
+    return { isV2: true, answers: readAnswersV2(candidate, axis, triage) };
+  }
+  return { isV2: false, answers: readAnswersV1(candidate, axis, triage) };
+}
+
+function readUser(candidate, isV2) {
+  if (!object(candidate)) throw inputError();
+  const { ageRange, gender, marketingConsent, meetingConsent } = candidate;
   const name = cleanText(candidate.name);
   const phone = cleanText(candidate.phone);
   const email = cleanText(candidate.email);
@@ -94,11 +132,15 @@ function readUser(candidate) {
       !/^\d{8}$/.test(phone) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       !AGE_RANGES.includes(ageRange) || !GENDERS.includes(gender) ||
       (marketingConsent !== undefined && typeof marketingConsent !== "boolean") ||
+      (meetingConsent !== undefined && typeof meetingConsent !== "boolean") ||
+      (isV2 && meetingConsent !== true) ||
       !/^\d+(\.\d+)?$/.test(heightCm) || !/^\d+(\.\d+)?$/.test(weightKg) ||
       heightCm.length > 12 || weightKg.length > 12) {
     throw inputError();
   }
-  return { name, phone, email, ageRange, gender, heightCm, weightKg, marketingConsent: marketingConsent === true };
+  const normalized = { name, phone, email, ageRange, gender, heightCm, weightKg, marketingConsent: marketingConsent === true };
+  if (typeof meetingConsent === "boolean") normalized.meetingConsent = meetingConsent;
+  return normalized;
 }
 
 function eligibleDate(candidate, now) {
@@ -106,15 +148,18 @@ function eligibleDate(candidate, now) {
 }
 
 function readBooking(candidate, now) {
-  if (!object(candidate) || !STORES.includes(candidate.store)) throw inputError();
+  const district = cleanText(candidate?.loc || candidate?.district || candidate?.store);
+  if (!object(candidate) || !STORES.includes(district)) throw inputError();
   const available = eligibleDate(candidate, now);
   if (!available) throw inputError();
-  return { store: candidate.store, date: available.iso, weekday: available.weekday, timeSlot: candidate.timeSlot };
+  return { store: district, date: available.iso, weekday: available.weekday, timeSlot: candidate.timeSlot };
 }
 
 function normalize(payload, now) {
   if (!object(payload)) throw inputError();
-  const { submission_id, submission_token, submitted_at, event_type, day_entry, axis_entry } = payload;
+  const { submission_id, submission_token, submitted_at, event_type, day_entry = "01", axis_entry, reel_id } = payload;
+  const cleanReelId = typeof reel_id === "string" ? reel_id.trim().toLowerCase() : "";
+  if (cleanReelId && !Object.hasOwn(REEL_TO_AXIS, cleanReelId)) throw inputError();
   if (!isUuid(submission_id) || !isUuid(submission_token) || submission_id.toLowerCase() === submission_token.toLowerCase() ||
       typeof submitted_at !== "string" || typeof event_type !== "string" || !Object.hasOwn(EVENT_RANK, event_type) ||
       typeof day_entry !== "string" || !Object.hasOwn(DAY_TO_AXIS, day_entry) ||
@@ -127,12 +172,17 @@ function normalize(payload, now) {
     throw inputError();
   }
   const triage = event_type === "triage_aborted_level1";
-  const answers = readAnswers(payload.answers, axis_entry, triage);
-  const user = triage ? null : readUser(payload.user);
+  const { isV2, answers } = readAnswers(payload.answers, axis_entry, triage);
+  const user = triage ? null : readUser(payload.user, isV2);
   const bmi = triage ? null : computeBMI(user.heightCm, user.weightKg);
   if (!triage && !bmi) throw inputError();
-  const report = triage ? null : evaluateAxes(axis_entry, answers);
+  const report = triage ? null : (isV2 ? evaluateAxesV2(axis_entry, answers) : evaluateAxes(axis_entry, answers));
   const booking = event_type === "booking_intent" ? readBooking(payload.booking, timestamp) : null;
+  const bloodThinner = triage
+    ? false
+    : (isV2
+      ? normalizeAnswerState(answers.yesNo?.q5_3) === "yes"
+      : Array.isArray(answers.q5) && answers.q5.some(v => String(v).includes("薄血藥")));
   return {
     submission_id: submission_id.toLowerCase(),
     submitted_at,
@@ -140,9 +190,16 @@ function normalize(payload, now) {
     user,
     day_entry,
     axis_entry,
+    ...(cleanReelId ? { reel_id: cleanReelId } : {}),
     bmi,
     top_axis: report?.winnerId ?? null,
     ratios: report?.ratios ?? null,
+    ...(report ? {
+      is_low_signal: Boolean(report.isLowSignal),
+      confirmed_count: report.confirmedCount ?? null,
+      unsure_count: report.unsureCount ?? 0,
+    } : {}),
+    blood_thinner: bloodThinner,
     answers,
     booking,
   };
@@ -274,26 +331,42 @@ export function createReelsStore({ pool, encryptionKey, now = () => new Date() }
   async function getFunnelStats({ days = 7, dayCode = null, axisCode = null, from = null, to = null } = {}) {
     await initializeFunnel();
     const { rows } = await pool.query(`
-      SELECT day_code, axis_code, event_name, COUNT(*) AS sessions
+      SELECT day_code, axis_code, entry_id, event_name, COUNT(*) AS sessions
       FROM hd_reels_funnel_events
       WHERE ($1::int IS NULL OR created_at >= NOW() - ($1::int * INTERVAL '24 hours'))
         AND ($2::date IS NULL OR created_at >= ($2::date::timestamp AT TIME ZONE 'Asia/Hong_Kong'))
         AND ($3::date IS NULL OR created_at < (($3::date + 1)::timestamp AT TIME ZONE 'Asia/Hong_Kong'))
         AND ($4::text IS NULL OR day_code = $4)
         AND ($5::text IS NULL OR axis_code = $5)
-      GROUP BY day_code, axis_code, event_name
+      GROUP BY day_code, axis_code, entry_id, event_name
       ORDER BY day_code, axis_code`, [days, from, to, dayCode, axisCode]);
     const counts = new Map();
+    const v2Counts = new Map();
     const breakdown = new Map();
-    for (const { day_code, axis_code, event_name, sessions } of rows) {
-      if (!Object.hasOwn(FUNNEL_EVENTS, event_name)) continue;
+    const reelBreakdown = new Map();
+    for (const { day_code, axis_code, entry_id, event_name, sessions } of rows) {
       const count = Number(sessions);
-      counts.set(event_name, (counts.get(event_name) ?? 0) + count);
-      const key = `${day_code}:${axis_code}`;
-      if (!breakdown.has(key)) {
-        breakdown.set(key, { day_code, axis_code, page_views: 0, q7_completed: 0, unlocked: 0, wa_clicks: 0 });
+      if (Object.hasOwn(FUNNEL_EVENTS, event_name)) {
+        counts.set(event_name, (counts.get(event_name) ?? 0) + count);
+        const key = `${day_code}:${axis_code}`;
+        if (!breakdown.has(key)) {
+          breakdown.set(key, { day_code, axis_code, page_views: 0, q7_completed: 0, unlocked: 0, wa_clicks: 0 });
+        }
+        if (Object.hasOwn(breakdownColumns, event_name)) {
+          breakdown.get(key)[breakdownColumns[event_name]] += count;
+        }
+        if (entry_id && Object.hasOwn(REEL_TO_AXIS, entry_id)) {
+          const rKey = `${entry_id}:${axis_code}`;
+          if (!reelBreakdown.has(rKey)) {
+            reelBreakdown.set(rKey, { reel_id: entry_id, axis_code, page_views: 0, q7_completed: 0, unlocked: 0, wa_clicks: 0 });
+          }
+          if (Object.hasOwn(breakdownColumns, event_name)) {
+            reelBreakdown.get(rKey)[breakdownColumns[event_name]] += count;
+          }
+        }
+      } else if (isV2FunnelEvent(event_name)) {
+        v2Counts.set(event_name, (v2Counts.get(event_name) ?? 0) + count);
       }
-      if (Object.hasOwn(breakdownColumns, event_name)) breakdown.get(key)[breakdownColumns[event_name]] = count;
     }
 
     const visits = counts.get("page_view") ?? 0;
@@ -310,7 +383,15 @@ export function createReelsStore({ pool, encryptionKey, now = () => new Date() }
       previous = sessions;
       return stage;
     });
-    return { stages, by_day_axis: [...breakdown.values()] };
+    const v2_events = [...v2Counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([event_name, sessions]) => ({
+        event_name,
+        label: V2_FIXED_EVENTS[event_name] || event_name,
+        sessions,
+        pct_of_landing: percent(sessions, visits),
+      }));
+    return { stages, by_day_axis: [...breakdown.values()], v2_events, by_reel: [...reelBreakdown.values()] };
   }
 
   return { initialize, initializeFunnel, save, find, list, recordFunnelEvent, getFunnelStats };

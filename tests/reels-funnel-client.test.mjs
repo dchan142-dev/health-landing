@@ -74,50 +74,27 @@ test("a return after the inactivity window starts a new anonymous visit in the s
   assert.equal(JSON.parse(storage.get("hd_reels_funnel_sid_v1"))["01:metabolic"].key, event.session_key);
 });
 
-test("video milestones use the existing threshold and question submission requires an answer", async () => {
+test("V2 production client posts funnel milestones to /api/track with reelId attribution", async () => {
   const root = new URL("../reels-quiz/", import.meta.url);
-  const [markup, script, quizData, funnel] = await Promise.all([
-    readFile(new URL("index.html", root), "utf8"), readFile(new URL("quiz.mjs", root), "utf8"),
-    import("../reels-quiz/quiz-data.mjs"), import("../reels-quiz/funnel.mjs"),
+  const [markup, { initQuizV2 }] = await Promise.all([
+    readFile(new URL("index.html", root), "utf8"),
+    import("../reels-quiz/quiz-v2.mjs"),
   ]);
-  const dom = new JSDOM(markup, { url: "https://example.test/reels-quiz/", runScripts: "outside-only" });
+  const dom = new JSDOM(markup, { url: "https://example.test/reels-quiz/?reel=r05&src=manychat-ig" });
   try {
     const window = dom.window;
     const video = window.document.getElementById("duncanVideo");
     Object.assign(video, { load() {}, pause() {}, play() { return Promise.resolve(); } });
-    const events = [];
-    window.fetch = async (url, { body }) => { events.push(JSON.parse(body).event_name); return { ok: true }; };
-    Object.assign(window, quizData, funnel, {
-      createFunnelTracker: options => funnel.createFunnelTracker(options, window),
-    });
-    window.eval(script.replace(/^import [\s\S]*? from "[^"]+";\n/gm, ""));
-    const cta = window.document.getElementById("skipVideoBtn");
-    const tick = () => video.dispatchEvent(new window.Event("timeupdate"));
-    Object.defineProperty(video, "duration", { value: 10 });
-    window.document.getElementById("startPlayBtn").click();
-    video.currentTime = 2.9;
-    tick();
-    assert.deepEqual(events, ["page_view", "welcome_play"]);
-    assert.ok(cta.classList.contains("delayed-hide"));
-    video.currentTime = 3;
-    tick();
-    assert.ok(!cta.classList.contains("delayed-hide"));
-    assert.deepEqual(events, ["page_view", "welcome_play"]);
-    video.currentTime = 9;
-    tick();
-    assert.deepEqual(events, ["page_view", "welcome_play", "welcome_video_done"]);
-    cta.click();
-    assert.equal(window.state.step, "q1");
-    assert.deepEqual(events, ["page_view", "welcome_play", "welcome_video_done", "q1_enter"]);
-    video.currentTime = 9;
-    tick();
-    cta.click();
-    window.submitQuestion("q1");
-    assert.equal(events.at(-1), "q1_video_done");
-    window.pickSingle("q1", quizData.AXES_META.metabolic.q1Opts[0].val);
-    window.submitQuestion("q1");
-    assert.equal(events.at(-1), "q1_submit");
-    assert.equal(window.state.step, "q2");
+    const tracked = [];
+    window.fetch = async (url, { body }) => {
+      if (url === "/api/track") tracked.push(JSON.parse(body));
+      return { ok: true };
+    };
+    const app = initQuizV2(window);
+    assert.ok(tracked.some(e => e.event_name === "page_view" && e.entry_id === "r05" && e.src === "manychat-ig"));
+    app.goStep("q1", "video");
+    assert.ok(tracked.some(e => e.event_name === "q1_enter" && e.entry_id === "r05"));
+    assert.ok(tracked.some(e => e.event_name === "step_q1_video"));
   } finally {
     dom.window.close();
   }

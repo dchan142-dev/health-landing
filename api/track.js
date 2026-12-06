@@ -1,5 +1,5 @@
 import { AXES_META, DAY_TO_AXIS } from "../reels-quiz/quiz-data.mjs";
-import { cleanFunnelEntry, cleanFunnelSource, FUNNEL_EVENTS, isFunnelSessionKey } from "../reels-quiz/funnel.mjs";
+import { cleanFunnelEntry, cleanFunnelSource, isFunnelSessionKey, isValidFunnelEvent } from "../reels-quiz/funnel.mjs";
 import { resolveAppOrigin, serveApi } from "../server/bridge.mjs";
 import { productionReelsStore } from "../server/reels-store.mjs";
 
@@ -45,7 +45,7 @@ export async function trackReels(request, { store, origin }) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
       Object.keys(payload).some(key => !eventFields.has(key))) return json("事件資料不正確。", 400);
   const { session_key, event_name, day = "01", axis = "metabolic", entry_id, src, device_type = "mobile" } = payload;
-  if (!isFunnelSessionKey(session_key) || typeof event_name !== "string" || !Object.hasOwn(FUNNEL_EVENTS, event_name) ||
+  if (!isFunnelSessionKey(session_key) || typeof event_name !== "string" || !isValidFunnelEvent(event_name) ||
       typeof day !== "string" || !Object.hasOwn(DAY_TO_AXIS, day) ||
       typeof axis !== "string" || !Object.hasOwn(AXES_META, axis) || !["desktop", "mobile"].includes(device_type)) {
     return json("事件資料不正確。", 400);

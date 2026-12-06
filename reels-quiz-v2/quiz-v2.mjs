@@ -1002,8 +1002,8 @@ export function initQuizV2(win = window) {
       title.textContent = "請喺 WhatsApp 傳送預約訊息";
       body.innerHTML = `
         <div class="info-box">
-          請確認已喺 WhatsApp 按「傳送」。待專人回覆<strong>落實見面時間同地點（成功預約）後</strong>，即會送上完整 PDF 報告。<br/><br/>
-          等候期間可以重溫 <strong>4 軸分析報告</strong> 或加入健康交流群組：
+          請確認已喺 WhatsApp 按「傳送」，並<strong>留意 WhatsApp 專人回覆確認預約</strong>。<br/><br/>
+          等候期間可先加入健康交流群組：
         </div>
         <div class="group-cta-stack">
           <a href="https://chat.whatsapp.com/LPHAndy6hjH8gRLVzZacrw" target="_blank" rel="noopener" class="group-cta-btn group-wa">

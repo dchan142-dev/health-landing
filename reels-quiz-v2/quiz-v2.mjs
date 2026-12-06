@@ -1087,7 +1087,6 @@ export function initQuizV2(win = window) {
         `意向會面地區：${state.booking.loc}\n` +
         `意向日期：${state.booking.date}\n` +
         `意向時段：${state.booking.time}\n` +
-        `來源入口：${state.reelId}\n` +
         `查閱編號：${state.submissionId}`,
       );
       body.innerHTML = `

@@ -65,7 +65,7 @@ export const REELS_REGISTRY = Object.freeze([
   { id: "live06", axis: "mito", category: "Live精華", title: "Live 06｜經常半夜抽筋？缺鈣？定肌肉問題？", hookHint: "半夜抽筋唔只係缺鈣，往往關乎肌力儲備與細胞能量不足。" },
   { id: "live07", axis: "metabolic", category: "Live精華", title: "Live 07｜手腳麻痺？是神經受壓？還是神經本身出事？", hookHint: "手腳麻痺常與微血管循環及糖脂代謝負荷有關，先排查主軸。" },
   { id: "live08", axis: "metabolic", category: "Live精華", title: "Live 08｜補鈣真係越多越好？骨質疏鬆與血管硬化", hookHint: "骨質與血管鈣化息息相關，先測清血管代謝負荷與方向。" },
-  { id: "live09", axis: "dual", category: "Live精華", title: "Live 09｜你係咪食緊血壓藥？", hookHint: "長期服用血壓藥更要留意營養消耗與血管底氣配合。" },
+  { id: "live09", axis: "metabolic", category: "Live精華", title: "Live 09｜血壓波動與血管負荷", hookHint: "血壓偏高或上上落落唔穩？先花 2 分鐘測清代謝與血管負荷。" },
   { id: "live10", axis: "metabolic", category: "Live精華", title: "Live 10｜血糖高？點止糖尿咁簡單？", hookHint: "血糖偏高牽動全身微血管同胰島素負荷，先花 2 分鐘測清。" },
   { id: "live11", axis: "metabolic", category: "Live精華", title: "Live 11｜高血脂無痛無感？", hookHint: "血脂同膽固醇超標往往無明顯痛感，先梳理血管代謝風險。" },
   { id: "live12", axis: "metabolic", category: "Live精華", title: "Live 12｜良好飲食習慣｜幾時食、點樣食？", hookHint: "食啱時間同次序比單靠戒口更重要，先測清你嘅糖脂節律。" },
@@ -74,8 +74,8 @@ export const REELS_REGISTRY = Object.freeze([
   { id: "live15", axis: "gut", category: "Live精華", title: "Live 15｜慢性發炎｜肚腩、三高、周身痛關連", hookHint: "肚腩、三高同周身陰痛往往同源於慢性發炎，先排清主軸。" },
   { id: "live16", axis: "mito", category: "Live精華", title: "Live 16｜好能量｜線粒體與細胞能量代謝", hookHint: "提升細胞線粒體發電效率，幫身體叉返電改善易攰同肌力。" },
   { id: "live17", axis: "metabolic", category: "Live精華", title: "Live 17｜以為食得健康？到底做漏啲乜？", hookHint: "食得清淡但三高依然唔穩？先搵出日常飲食同代謝盲點。" },
-  { id: "live18", axis: "mito", category: "Live精華", title: "Live 18｜明知要改，點解總係做唔到？", hookHint: "習慣難持續往往因為身體底氣唔夠電，先評估細胞能量狀態。" },
-  { id: "live19", axis: "dual", category: "Live精華", title: "Live 19｜有食藥有覆診仲可以做啲乜？", hookHint: "覆診食藥穩住數字之餘，安全配合生活與底層調理先唔會越食越虛。" },
+  { id: "live18", axis: "metabolic", category: "Live精華", title: "Live 18｜明知要改，點解總係做唔到？", hookHint: "對待自己健康嘅態度決定長期走向，先花 2 分鐘測清最迫切嘅改善起點。" },
+  { id: "live19", axis: "metabolic", category: "Live精華", title: "Live 19｜有食藥有覆診仲可以做啲乜？", hookHint: "除咗定期覆診，主動掌握自己身體訊號先係關鍵，先花 2 分鐘梳理方向。" },
 
   // 原七大專頁舊片（經 ManyChat 引導 Node 承接進入）
   { id: "s_foodcoma", axis: "metabolic", category: "七大徵狀", title: "舊片｜飯氣攻心／餐後眼瞓", hookHint: "飯氣攻心常與糖脂波動有關，先花 2 分鐘測清主軸。" },

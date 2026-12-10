@@ -25,11 +25,12 @@ test("resolveEntry aligns new 30 Reels axes while keeping V1 ?day= legacy mappin
   assert.equal(resolveEntry("?day=12&axis=gut&src=manychat-ig").axis, "gut");
   assert.equal(resolveEntry("?day=12&axis=gut&src=manychat-ig").src, "manychat-ig");
   assert.equal(resolveEntry("?reel=live03").sourceType, "live");
-  assert.equal(resolveEntry("?reel=live09").axis, "dual");
+  assert.equal(resolveEntry("?reel=live09").axis, "metabolic");
   assert.equal(resolveEntry("?reel=live10").axis, "metabolic");
   assert.equal(resolveEntry("?reel=live13").axis, "gut");
   assert.equal(resolveEntry("?reel=live16").axis, "mito");
-  assert.equal(resolveEntry("?reel=live19").axis, "dual");
+  assert.equal(resolveEntry("?reel=live18").axis, "metabolic");
+  assert.equal(resolveEntry("?reel=live19").axis, "metabolic");
   // 7 legacy symptom bridge entries
   assert.equal(resolveEntry("?reel=s_nocturia").axis, "mito");
   assert.equal(resolveEntry("?reel=s_foodcoma").axis, "metabolic");

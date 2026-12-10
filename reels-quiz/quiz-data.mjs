@@ -15,9 +15,9 @@ export const REEL_TO_AXIS = Object.freeze({
   r17:"mito", r18:"mito", r19:"mito", r20:"mito", r21:"mito", r22:"mito", r23:"mito", r24:"mito",
   r25:"mito", r26:"mito", r27:"mito", r28:"mito", r29:"mito", r30:"mito",
   live01:"metabolic", live02:"dual", live03:"mito", live04:"metabolic", live05:"mito",
-  live06:"mito", live07:"metabolic", live08:"metabolic", live09:"dual", live10:"metabolic",
+  live06:"mito", live07:"metabolic", live08:"metabolic", live09:"metabolic", live10:"metabolic",
   live11:"metabolic", live12:"metabolic", live13:"gut", live14:"gut", live15:"gut",
-  live16:"mito", live17:"metabolic", live18:"mito", live19:"dual",
+  live16:"mito", live17:"metabolic", live18:"metabolic", live19:"metabolic",
   s_foodcoma:"metabolic", s_numbness:"metabolic",
   s_cramps:"mito", s_sarcopenia:"mito", s_diasthenia:"mito", s_nocturia:"mito", s_awakening:"mito",
 });

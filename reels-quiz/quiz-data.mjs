@@ -7,15 +7,17 @@ export const DAY_TO_AXIS = {
   "26":"metabolic","27":"metabolic","28":"mito","29":"mito","30":"gut"
 };
 
-// 新 30 條 Reels（r01–r30）、Live 精華（live01–live09）及七大徵狀承接入口（s_*）
+// 新 30 條 Reels（r01–r30）、Live 精華（live01–live19）及七大徵狀承接入口（s_*）
 export const REEL_TO_AXIS = Object.freeze({
   r01:"metabolic", r02:"metabolic", r03:"metabolic", r04:"metabolic", r05:"metabolic",
   r06:"metabolic", r07:"metabolic", r08:"metabolic", r09:"metabolic",
   r10:"dual", r11:"dual", r12:"dual", r13:"dual", r14:"dual", r15:"dual", r16:"dual",
   r17:"mito", r18:"mito", r19:"mito", r20:"mito", r21:"mito", r22:"mito", r23:"mito", r24:"mito",
   r25:"mito", r26:"mito", r27:"mito", r28:"mito", r29:"mito", r30:"mito",
-  live01:"metabolic", live02:"metabolic", live03:"dual", live04:"mito", live05:"mito",
-  live06:"gut", live07:"metabolic", live08:"dual", live09:"mito",
+  live01:"metabolic", live02:"dual", live03:"mito", live04:"metabolic", live05:"mito",
+  live06:"mito", live07:"metabolic", live08:"metabolic", live09:"dual", live10:"metabolic",
+  live11:"metabolic", live12:"metabolic", live13:"gut", live14:"gut", live15:"gut",
+  live16:"mito", live17:"metabolic", live18:"mito", live19:"dual",
   s_foodcoma:"metabolic", s_numbness:"metabolic",
   s_cramps:"mito", s_sarcopenia:"mito", s_diasthenia:"mito", s_nocturia:"mito", s_awakening:"mito",
 });

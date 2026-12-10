@@ -4,7 +4,7 @@ const FUNNEL_STORAGE_KEY = "hd_reels_funnel_sid_v1";
 const INACTIVITY_LIMIT_MS = 48 * 60 * 60 * 1000;
 const FUNNEL_TAG = /^[a-zA-Z0-9_:-]{0,64}$/;
 const funnelSources = new Set([
-  "direct", "facebook", "fb", "instagram", "ig", "whatsapp", "wa",
+  "direct", "live", "facebook", "fb", "instagram", "ig", "whatsapp", "wa",
   "manychat", "manychat-facebook", "manychat-fb", "manychat-instagram", "manychat-ig",
 ]);
 

@@ -2,12 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { REELS_REGISTRY, resolveEntry } from "../reels-quiz/reels-registry.mjs";
 
-test("registry maps all 30 new Reels and 9 Live clips to valid axes", () => {
+test("registry maps all 30 new Reels and 19 Live clips to valid axes", () => {
   const validAxes = new Set(["metabolic", "mito", "gut", "dual"]);
   const reels = REELS_REGISTRY.filter(r => /^r\d{2}$/.test(r.id));
   const lives = REELS_REGISTRY.filter(r => /^live\d{2}$/.test(r.id));
   assert.equal(reels.length, 30);
-  assert.equal(lives.length, 9);
+  assert.equal(lives.length, 19);
   assert.ok(REELS_REGISTRY.every(r => validAxes.has(r.axis) && r.title && r.hookHint));
 });
 
@@ -25,6 +25,11 @@ test("resolveEntry aligns new 30 Reels axes while keeping V1 ?day= legacy mappin
   assert.equal(resolveEntry("?day=12&axis=gut&src=manychat-ig").axis, "gut");
   assert.equal(resolveEntry("?day=12&axis=gut&src=manychat-ig").src, "manychat-ig");
   assert.equal(resolveEntry("?reel=live03").sourceType, "live");
+  assert.equal(resolveEntry("?reel=live09").axis, "dual");
+  assert.equal(resolveEntry("?reel=live10").axis, "metabolic");
+  assert.equal(resolveEntry("?reel=live13").axis, "gut");
+  assert.equal(resolveEntry("?reel=live16").axis, "mito");
+  assert.equal(resolveEntry("?reel=live19").axis, "dual");
   // 7 legacy symptom bridge entries
   assert.equal(resolveEntry("?reel=s_nocturia").axis, "mito");
   assert.equal(resolveEntry("?reel=s_foodcoma").axis, "metabolic");

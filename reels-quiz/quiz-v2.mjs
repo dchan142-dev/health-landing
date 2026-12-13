@@ -1096,7 +1096,7 @@ export function initQuizV2(win = window) {
       footer.innerHTML = state.bookingSent
         ? `
           <button type="button" class="btn-primary" data-click="goStep" data-arg1="post_whatsapp" data-arg2="panel">← 返回預約終點頁</button>
-          <a href="https://wa.me/85298788564?text=${followUpText}" target="_blank" rel="noopener" class="btn-secondary" data-click="onFollowUpClick">💬 未收到回覆？再次 WhatsApp 跟進</a>
+          <a href="https://wa.me/85261477608?text=${followUpText}" target="_blank" rel="noopener" class="btn-secondary" data-click="onFollowUpClick">💬 未收到回覆？再次 WhatsApp 跟進</a>
         `
         : `
           <button type="button" class="btn-primary" data-click="goStep" data-arg1="group_exit" data-arg2="panel">← 返回健康交流群組</button>
@@ -1251,7 +1251,7 @@ export function initQuizV2(win = window) {
         </div>
       `;
       footer.innerHTML = `
-        <a href="https://wa.me/85298788564?text=${waText}" target="_blank" rel="noopener" class="btn-primary" data-click="onWhatsAppBookingClicked">💬 打開 WhatsApp 確認預約 →</a>
+        <a href="https://wa.me/85261477608?text=${waText}" target="_blank" rel="noopener" class="btn-primary" data-click="onWhatsAppBookingClicked">💬 打開 WhatsApp 確認預約 →</a>
         <button type="button" class="btn-secondary" data-click="goStep" data-arg1="booking" data-arg2="panel">← 修改會面地區或時間</button>
       `;
       return;
@@ -1292,7 +1292,7 @@ export function initQuizV2(win = window) {
       `;
       footer.innerHTML = `
         <button type="button" class="btn-primary" data-click="goStep" data-arg1="report_anchor" data-arg2="panel">📊 重溫我的 4 軸分析報告</button>
-        <a href="https://wa.me/85298788564?text=${followUpText}" target="_blank" rel="noopener" class="btn-secondary" data-click="onFollowUpClick">💬 未收到回覆？再次 WhatsApp 跟進</a>
+        <a href="https://wa.me/85261477608?text=${followUpText}" target="_blank" rel="noopener" class="btn-secondary" data-click="onFollowUpClick">💬 未收到回覆？再次 WhatsApp 跟進</a>
       `;
     }
   }

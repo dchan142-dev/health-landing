@@ -18,16 +18,24 @@ function showLogin(){
  document.body.append(overlay);
  overlay.querySelector('form').addEventListener('submit',async event=>{event.preventDefault();const f=event.target,button=f.querySelector('button'),message=f.querySelector('[role=alert]');button.disabled=true;try{await api('/auth/sign-in/email',{method:'POST',body:JSON.stringify({email:f.elements.email.value.trim(),password:f.elements.password.value})});f.elements.password.value='';const p=await api('/tracker');if(p.accountId!==sessionId)throw new Error('請使用原有帳戶登入，接續本頁紀錄。');overlay.classList.add('hidden');status('已重新登入，請按儲存接續。');loginResolver?.();}catch(e){message.textContent=e.message;}finally{button.disabled=false;}});
 }
-function fromCanonical(day){const c=day.content;return{date:day.date,enzymeMl:c.original?.enzymeMl??null,probioticDone:c.products.probiotic==='done',gutDone:c.products.gut==='done',astaDone:c.products.astaxanthin==='done',q10Done:c.products.q10==='done',weight:c.weight,sbp:c.sbp,dbp:c.dbp,intakePct:c.original?.intakePct??(/^\d+%$/.test(c.intake)?parseInt(c.intake):null),comfort:c.comfort,stoolCount:c.original?.stoolCountLabel??(c.stoolCount===''?'':Number(c.stoolCount)>=3?'3次或以上':c.stoolCount+'次'),stoolType:c.stoolType,notes:c.notes,meals:structuredClone(c.meals),updatedAt:day.updatedAt};}
+function fromCanonical(day){const c=day.content;const v2=c.original?.v2||null;return{date:day.date,enzymeMl:c.original?.enzymeMl??null,probioticDone:c.products.probiotic==='done',gutDone:c.products.gut==='done',astaDone:c.products.astaxanthin==='done',q10Done:c.products.q10==='done',probioticStatus:c.products.probiotic||'',gutStatus:c.products.gut||'',astaStatus:c.products.astaxanthin||'',q10Status:c.products.q10||'',weight:c.weight,sbp:c.sbp,dbp:c.dbp,intakePct:c.original?.intakePct??(/^\d+%$/.test(c.intake)?parseInt(c.intake):null),comfort:c.comfort,stoolCount:c.original?.stoolCountLabel??(c.stoolCount===''?'':Number(c.stoolCount)>=3?'3次或以上':c.stoolCount+'次'),stoolType:c.stoolType,notes:c.notes,meals:structuredClone(c.meals),v2:v2?structuredClone(v2):null,updatedAt:day.updatedAt};}
 function toCanonical(record,existing,reminder){const value=existing?structuredClone(existing):{...Object.fromEntries(FIELDS.map(k=>[k,''])),meals:{},products:{}};
  for(const k of ['weight','sbp','dbp','stoolCount','stoolType','comfort','notes'])value[k]=String(record[k]??'');
  value.meals=structuredClone(record.meals);
- if(record.intakePct!==null)value.intake=String(record.intakePct)+'%';
- const completed={enzyme:record.enzymeMl>0,probiotic:record.probioticDone,gut:record.gutDone,q10:record.q10Done,astaxanthin:record.astaDone};
+ if(record.intakePct!==null)value.intake=String(record.intakePct)+'%';else value.intake='';
+ const prodStatus={
+  enzyme:record.enzymeMl===null?'':record.enzymeMl>0?'done':'skip',
+  probiotic:record.probioticStatus!==undefined?record.probioticStatus:(record.probioticDone?'done':''),
+  gut:record.gutStatus!==undefined?record.gutStatus:(record.gutDone?'done':''),
+  q10:record.q10Status!==undefined?record.q10Status:(record.q10Done?'done':''),
+  astaxanthin:record.astaStatus!==undefined?record.astaStatus:(record.astaDone?'done':'')
+ };
  if(existing && record.stoolCount===fromCanonical({date:record.date,content:existing}).stoolCount)value.stoolCount=existing.stoolCount;else value.stoolCount=record.stoolCount===''?'':String(parseInt(record.stoolCount,10));
- for(const[k,done]of Object.entries(completed))value.products[k]=done?'done':value.products[k]==='skip'?'skip':'';
+ for(const[k,st]of Object.entries(prodStatus))value.products[k]=['','done','skip'].includes(st)?st:'';
  if(record.enzymeMl===null && existing?.products.enzyme==='done')value.products.enzyme='done';
- value.original={stoolCountLabel:record.stoolCount,enzymeMl:record.enzymeMl??null,intakePct:record.intakePct??null,reminder:reminder||{}};
+ const orig={stoolCountLabel:record.stoolCount,enzymeMl:record.enzymeMl??null,intakePct:record.intakePct??null,reminder:reminder||{}};
+ if(record.v2&&typeof record.v2==='object')orig.v2={completed:Boolean(record.v2.completed),dietWarmBreakfast:record.v2.dietWarmBreakfast||'',dietCalciumTiming:record.v2.dietCalciumTiming||'',dietLowSaltNoTrigger:record.v2.dietLowSaltNoTrigger||'',dietMidMorningMilk:record.v2.dietMidMorningMilk||'',ankleExercise:record.v2.ankleExercise||'',breathing36:record.v2.breathing36||'',weightSkipped:Boolean(record.v2.weightSkipped),bpSkipped:Boolean(record.v2.bpSkipped)};
+ value.original=orig;
  return value;
 }
 export async function bootCloud(){

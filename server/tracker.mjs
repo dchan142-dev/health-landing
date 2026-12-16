@@ -3,16 +3,24 @@ import { readFile } from "node:fs/promises";
 const MEALS = ['breakfast', 'lunch', 'snack', 'dinner'];
 const PRODUCTS = ['enzyme', 'gut', 'probiotic', 'q10', 'astaxanthin'];
 export function validDay(day) {
-  return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= '2026-11-23' && day <= '2026-12-22' && new Date(day + 'T00:00:00Z').toISOString().slice(0, 10) === day;
+  return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= '2026-11-23' && day <= '2027-01-31' && new Date(day + 'T00:00:00Z').toISOString().slice(0, 10) === day;
 }
 export function validateDaily(value, {maxPhotos=8}={}) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   if (value.original !== undefined) {
     const m=value.original;
-    if (!m || typeof m !== 'object' || Array.isArray(m) || Object.keys(m).some(k=>!['enzymeMl','intakePct','reminder','stoolCountLabel'].includes(k))) return false;
+    if (!m || typeof m !== 'object' || Array.isArray(m) || Object.keys(m).some(k=>!['enzymeMl','intakePct','reminder','stoolCountLabel','v2'].includes(k))) return false;
     if (m.enzymeMl!==null && ![0,10,20,30].includes(m.enzymeMl)) return false;
     if (m.intakePct!==null && (!Number.isInteger(m.intakePct)||m.intakePct<0||m.intakePct>100)) return false;
     if(m.stoolCountLabel!==undefined && !['','0次','1次','2次','3次或以上'].includes(m.stoolCountLabel))return false;
+    if(m.v2!==undefined){
+      const v2=m.v2;
+      const v2Keys=['completed','dietWarmBreakfast','dietCalciumTiming','dietLowSaltNoTrigger','dietMidMorningMilk','ankleExercise','breathing36','weightSkipped','bpSkipped'];
+      if(!v2||typeof v2!=='object'||Array.isArray(v2)||Object.keys(v2).some(k=>!v2Keys.includes(k)))return false;
+      for(const k of ['completed','weightSkipped','bpSkipped'])if(v2[k]!==undefined&&typeof v2[k]!=='boolean')return false;
+      for(const k of ['dietWarmBreakfast','dietCalciumTiming','dietLowSaltNoTrigger','dietMidMorningMilk','breathing36'])if(v2[k]!==undefined&&!['','done','missed'].includes(v2[k]))return false;
+      if(v2.ankleExercise!==undefined&&!['','full','partial','rest'].includes(v2.ankleExercise))return false;
+    }
     const r=m.reminder;
     if (!r || typeof r!=='object' || Array.isArray(r) || JSON.stringify(r).length>2048 || Object.keys(r).some(k=>!['morning','evening','phoneEnabled','phone','emailEnabled','email','tasksEnabled','onboarded'].includes(k))) return false;
     for(const [k,v] of Object.entries(r)) { if(['phoneEnabled','emailEnabled','tasksEnabled','onboarded'].includes(k)){if(typeof v!=='boolean')return false;}else if(typeof v!=='string'||v.length>254||/[<>]/.test(v))return false; }
@@ -69,7 +77,7 @@ export function trackerRoutes({pool,seal,unseal,body,audit,photoArchive}) {
       const html=path==='/tracker/daily'?await readFile(new URL('./tracker-daily.html',import.meta.url),'utf8'):await readFile(new URL('./tracker-preview.html',import.meta.url),'utf8');
       return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','x-robots-tag':'noindex, nofollow, noarchive','content-security-policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",'referrer-policy':'same-origin'}});
     }
-    if(path==='/tracker' && request.method==='GET') return respond({accountId:user.id,clientName:grant.name,admin:user.role==='admin',photoStorageReady:!photoArchive||photoArchive.configured,start:'2026-11-23',end:'2026-12-22'});
+    if(path==='/tracker' && request.method==='GET') return respond({accountId:user.id,clientName:grant.name,admin:user.role==='admin',photoStorageReady:!photoArchive||photoArchive.configured,start:'2026-11-23',end:'2027-01-31'});
     if((path==='/tracker/days'||path==='/tracker/preview-days') && request.method==='GET') {
       let rows=(await pool.query(`SELECT * FROM ${table} WHERE user_id=$1 ORDER BY day DESC`,[subjectId])).rows;
       if(previewDays){const actual=(await pool.query('SELECT * FROM hd_daily WHERE user_id=$1 ORDER BY day DESC',[grant.user_id])).rows;const merged=new Map(actual.map(r=>[format(r).date,{...r,version:0}]));for(const r of rows)merged.set(format(r).date,r);rows=[...merged.values()].sort((a,b)=>format(b).date.localeCompare(format(a).date));}

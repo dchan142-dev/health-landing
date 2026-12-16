@@ -12,7 +12,7 @@ before(async()=>{db=new PGlite();const query=async(text,params)=>{const r=await 
 after(async()=>db?.close());
 test('existing session works; duplicate display name never grants access',async()=>{assert.equal((await req('/tracker')).status,401);assert.equal((await req('/tracker',other)).status,403);assert.equal((await req('/tracker',owner)).status,200);assert.equal((await req('/tracker',admin)).status,200);});
 test('daily text and photos persist encrypted; stale versions and wrong accounts fail',async()=>{const c=content();c.weight='39.2';c.meals.breakfast.note='雞蛋與粥';c.meals.breakfast.photos=['data:image/jpeg;base64,/9j/4P/Z'];const save=await req('/tracker/days/2026-11-23',owner,'PUT',{accountId:owner.id,version:0,content:c});assert.equal(save.status,200,await save.clone().text());const d=await save.json();assert.equal(d.version,1);assert.equal((await req('/tracker/days/2026-11-23',other)).status,403);const read=await(await req('/tracker/days/2026-11-23',owner)).json();assert.deepEqual(read.content,c);const row=(await db.query('SELECT * FROM hd_daily')).rows[0];assert.ok(!row.content_ciphertext.includes('雞蛋'));assert.ok(!row.content_ciphertext.includes('/9j/'));assert.equal((await req('/tracker/days/2026-11-23',owner,'PUT',{accountId:owner.id,version:0,content:c})).status,409);assert.equal((await req('/tracker/days/2026-11-23',owner,'PUT',{accountId:other.id,version:1,content:c})).status,409);const list=await(await req('/tracker/days',admin)).json();assert.deepEqual(list.days[0].content.meals.breakfast.photos,[true]);assert.equal((await req('/tracker/days/2026-11-23',owner,'PUT',{accountId:owner.id,version:1,content:{...c,notes:'<script>'}})).status,400);});
-test('rejects invalid dates, out-of-range values, extra fields and external photos',async()=>{assert.equal((await req('/tracker/days/2026-11-31',owner)).status,400);assert.equal((await req('/tracker/days/2026-12-23',owner)).status,400);let c=content();c.weight='999';assert.equal(validateDaily(c),false);c=content();c.userId=other.id;assert.equal(validateDaily(c),false);c=content();c.meals.breakfast.photos=['https://example.test/image.jpg'];assert.equal(validateDaily(c),false);assert.equal((await app.fetch(new Request(origin+'/api/health-intake/tracker/days/2026-11-23',{method:'PUT',headers:{cookie:owner.cookie,origin:'http://evil.test','content-type':'application/json'},body:'{}'}))).status,403);});
+test('rejects invalid dates, out-of-range values, extra fields and external photos',async()=>{assert.equal((await req('/tracker/days/2026-11-31',owner)).status,400);assert.equal((await req('/tracker/days/2027-02-01',owner)).status,400);let c=content();c.weight='999';assert.equal(validateDaily(c),false);c=content();c.userId=other.id;assert.equal(validateDaily(c),false);c=content();c.meals.breakfast.photos=['https://example.test/image.jpg'];assert.equal(validateDaily(c),false);assert.equal((await app.fetch(new Request(origin+'/api/health-intake/tracker/days/2026-11-23',{method:'PUT',headers:{cookie:owner.cookie,origin:'http://evil.test','content-type':'application/json'},body:'{}'}))).status,403);});
 test('initial binding freezes one matching submitted account and fails closed on ambiguity',async()=>{let inserted=null;const pool={query:async(sql,args)=>{if(sql.startsWith('SELECT user_id'))return{rows:[]};if(sql.startsWith('SELECT u.id'))return{rows:[{id:'existing-owner',name:'Lai Wing Tung',answers_ciphertext:'{}'}]};inserted=args[0];return{rows:[]};}};await bindWingTung(pool,JSON.parse);assert.equal(inserted,'existing-owner');const ambiguous={query:async sql=>({rows:sql.startsWith('SELECT user_id')?[]:[{id:'a',name:'WingTung Lai',answers_ciphertext:'{}'},{id:'b',name:'WingTung Lai',answers_ciphertext:'{}'}]})};await assert.rejects(()=>bindWingTung(ambiguous,JSON.parse));});
 
 test('original preview page and audio script require the same client permission',async()=>{
@@ -36,4 +36,22 @@ test('preview interactions persist separately and keep customer actual records i
  assert.equal((await(await req('/tracker/preview-days/2026-11-23',admin)).json()).content.notes,'管理員聲效預覽測試');
  assert.deepEqual((await(await req('/tracker/preview-days/2026-11-23',owner)).json()).content,before.content);
  assert.equal((await req('/tracker/preview-days/2026-11-23',other)).status,403);
+});
+
+test('v2 diet reminders, ankle exercise, zero-blank flags and extended dates persist and validate strictly',async()=>{
+ const c=content();
+ c.weight='41.2';c.sbp='108';c.dbp='58';c.stoolCount='2';c.stoolType='成形順暢';c.comfort='舒服';c.intake='90%';c.notes='今日精神幾好';
+ c.products={enzyme:'done',gut:'done',probiotic:'done',q10:'skip',astaxanthin:'done'};
+ c.original={
+  enzymeMl:10,intakePct:90,stoolCountLabel:'2次',
+  reminder:{morning:'08:00',evening:'20:30',onboarded:true,phoneEnabled:false,emailEnabled:false,tasksEnabled:true,phone:'',email:''},
+  v2:{completed:true,dietWarmBreakfast:'done',dietCalciumTiming:'done',dietLowSaltNoTrigger:'missed',dietMidMorningMilk:'done',ankleExercise:'full',breathing36:'done',weightSkipped:false,bpSkipped:false}
+ };
+ const save=await req('/tracker/days/2026-12-16',owner,'PUT',{accountId:owner.id,version:0,content:c});
+ assert.equal(save.status,200,await save.clone().text());
+ assert.deepEqual((await save.json()).content,c);
+ const save2027=await req('/tracker/days/2027-01-14',owner,'PUT',{accountId:owner.id,version:0,content:c});
+ assert.equal(save2027.status,200,await save2027.clone().text());
+ const bad=structuredClone(c);bad.original.v2.ankleExercise='invalid';assert.equal(validateDaily(bad),false);
+ const badExtra=structuredClone(c);badExtra.original.v2.extra='nope';assert.equal(validateDaily(badExtra),false);
 });

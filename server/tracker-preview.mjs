@@ -4,14 +4,51 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
       const STORAGE_KEY = 'ms_lai_30d_5prod_meals_v2';
       const REMINDER_KEY = 'ms_lai_30d_reminders_v2';
       const START_DATE = '2026-11-23';
-      const END_DATE = '2026-12-22';
+      const END_DATE = '2027-01-31';
+      const V2_START_DATE = '2026-12-16';
       const BASELINE_WEIGHT = 39.0;
       const MEALS = [
         { key: 'breakfast', label: '🌅 早餐' },
         { key: 'lunch', label: '☀️ 午餐' },
-        { key: 'snack', label: '🥛 營養奶／加餐' },
+        { key: 'snack', label: '🥛 10:30 營養奶／加餐' },
         { key: 'dinner', label: '🌙 晚餐' }
       ];
+      const WEEKLY_LEVELS = [
+        { lv: 1, stars: 7,  icon: '🌱', title: '暖胃起步星章',     msg: '好叻呀 Ms Lai！完成第一個 7 天打卡！你已經幫腸胃同生活建立咗一份好安穩嘅節奏，身體正慢慢儲返元氣！' },
+        { lv: 2, stars: 14, icon: '🌿', title: '穩健長肉星章',     msg: '太出色啦！已經集齊 14 顆金星！兩星期嘅細心堅持好唔簡單，腸胃同體力都喺度一步步變穩陣！' },
+        { lv: 3, stars: 21, icon: '🌸', title: '元氣綻放星章',     msg: '21 顆金星到手！三個星期從無偷懶，呢份自律同錫自己嘅心意真係好值得為自己大力拍掌！' },
+        { lv: 4, stars: 28, icon: '👑', title: '30 天同行金冠',    msg: '嘩！28 顆金星・正式榮升金冠等級！熟食暖胃、減湯換奶、坐姿勾腳一路做到咁好，力氣同好氣色正慢慢返緊嚟！' },
+        { lv: 5, stars: 35, icon: '💎', title: '黃金活力勳章',     msg: '35 顆金星閃閃發光！五個星期嘅穩步堅持，已經將好習慣變成你身體最自然嘅保護盾！' },
+        { lv: 6, stars: 42, icon: '🏆', title: '守護心胃大師章',   msg: '42 顆金星超凡紀錄！你用行動證明慢慢行一樣可以行得好遠、好穩，真心好欣賞你！' },
+        { lv: 7, stars: 49, icon: '🌟', title: '健康奇蹟滿星殿堂', msg: '49 顆金星大滿貫！七個星期滿滿用心照顧自己，你已經為身體累積咗非常紮實嘅健康底氣！' }
+      ];
+      const V2_FEEDBACK = {
+        dietWarmBreakfast: {
+          done: '✅ 好叻！全熟暖胃早餐最護腸胃，亦完全配合胃藥安全指引！',
+          missed: '💛 唔緊要呀！誠實記低已經好好，聽朝記住將生菜蕃茄滾水灼熟就最錫胃啦。'
+        },
+        dietCalciumTiming: {
+          done: '✅ 做得超好！鈣片同奶類搬開時間，朝早抗生素吸收滿分！',
+          missed: '💛 唔使自責！慢慢調整最輕鬆，記得鈣片放午餐、奶類放 10:30 就最夾。'
+        },
+        dietLowSaltNoTrigger: {
+          done: '✅ 非常抵讚！清淡少鹽唔飲濃湯，雙腳唔會儲水、腸胃零腹脹！',
+          missed: '💛 偶爾食咗或者出街聚餐完全唔緊要！下餐煮返清淡免湯平衡就掂。'
+        },
+        dietMidMorningMilk: {
+          done: '✅ 滿分養肉節奏！分餐補齊軟蛋白，幫白蛋白同力氣慢慢升上嚟！',
+          missed: '💛 有記低已經好棒！聽日試下 10:30 飲杯溫熱營養奶，或者正餐頭 5 分鐘先食兩啖魚／蛋。'
+        },
+        ankleExercise: {
+          full: '✅ 超出色！坐姿勾腳尖做齊 2–3 組，幫雙腳回暖消腫又慢慢長腿力！',
+          partial: '🌱 有郁動就已經好叻！就算只係做咗幾下，雙腳血液循環都即刻受惠！',
+          rest: '💛 今日畀雙腳唞下都係照顧自己！聽日睇電視坐穩順手勾幾下腳尖就得。'
+        },
+        breathing36: {
+          done: '✅ 好溫柔嘅照顧！3–6 慢吐氣幫胸口放鬆、開胃又助身體自然消炎！',
+          missed: '💛 唔緊要呀！而家順手鼻輕吸 3 秒、嘟嘴慢吐 6 秒做兩次都已經好舒服。'
+        }
+      };
 
       let records = {};
       let chartInstance = null;
@@ -78,6 +115,30 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         } catch (e) {}
       }
 
+      // 完成一週打卡的華麗多聲部豎琴升級音效
+      function playWeeklyUpgradeFanfare() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const chord = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5, 1567.98, 2093.0];
+          chord.forEach((freq, idx) => {
+            const t = now + idx * 0.085;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = idx >= 5 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.18, t + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + (idx === chord.length - 1 ? 1.15 : 0.55));
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 1.2);
+          });
+        } catch (e) {}
+      }
+
       function formatChineseFullDate(dateStr) {
         const d = new Date(dateStr + 'T00:00:00');
         const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
@@ -118,7 +179,7 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         const start = new Date(START_DATE + 'T00:00:00');
         const cur = new Date(dateStr + 'T00:00:00');
         const diff = Math.round((cur - start) / 86400000) + 1;
-        return Math.max(1, Math.min(30, diff));
+        return Math.max(1, diff);
       }
 
       function getDefaultDate() {
@@ -131,6 +192,26 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         return START_DATE;
       }
 
+      function createEmptyV2() {
+        return {
+          completed: false,
+          dietWarmBreakfast: '',
+          dietCalciumTiming: '',
+          dietLowSaltNoTrigger: '',
+          dietMidMorningMilk: '',
+          ankleExercise: '',
+          breathing36: '',
+          weightSkipped: false,
+          bpSkipped: false
+        };
+      }
+
+      function isRecordCompleted(r) {
+        if (!r) return false;
+        if (!r.v2) return true; // 完整保留 12/16 前所有過往打卡星星
+        return Boolean(r.v2.completed);
+      }
+
       function createEmptyRecord(dateStr) {
         return {
           date: dateStr,
@@ -139,6 +220,10 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           gutDone: false,
           astaDone: false,
           q10Done: false,
+          probioticStatus: '',
+          gutStatus: '',
+          astaStatus: '',
+          q10Status: '',
           weight: '',
           sbp: '',
           dbp: '',
@@ -147,6 +232,7 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           stoolCount: '',
           stoolType: '',
           notes: '',
+          v2: createEmptyV2(),
           meals: {
             breakfast: { note: '', photos: [] },
             lunch: { note: '', photos: [] },
@@ -184,10 +270,16 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         const existing = records[dateStr];
         if (existing) {
           const base = createEmptyRecord(dateStr);
+          const mergedV2 = existing.v2 ? { ...createEmptyV2(), ...existing.v2 } : { ...createEmptyV2(), completed: true };
           formState = {
             ...base,
             ...existing,
             date: dateStr,
+            probioticStatus: existing.probioticStatus || (existing.probioticDone ? 'done' : ''),
+            gutStatus: existing.gutStatus || (existing.gutDone ? 'done' : ''),
+            astaStatus: existing.astaStatus || (existing.astaDone ? 'done' : ''),
+            q10Status: existing.q10Status || (existing.q10Done ? 'done' : ''),
+            v2: mergedV2,
             meals: {
               breakfast: { note: existing.meals?.breakfast?.note || '', photos: [...(existing.meals?.breakfast?.photos || [])] },
               lunch: { note: existing.meals?.lunch?.note || '', photos: [...(existing.meals?.lunch?.photos || [])] },
@@ -198,6 +290,7 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         } else {
           formState = createEmptyRecord(dateStr);
         }
+        clearMissingHighlights();
         renderFormUI(getDayNumber(dateStr));
       }
 
@@ -214,8 +307,9 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
       }
 
       function renderFormUI(dayNum) {
+        if (!formState.v2) formState.v2 = createEmptyV2();
         document.getElementById('input-date').value = formState.date;
-        document.getElementById('day-number-pill').textContent = `第 ${dayNum} 天／共 30 天`;
+        document.getElementById('day-number-pill').textContent = `第 ${dayNum} 天`;
         document.getElementById('hero-date-display').textContent = formatChineseFullDate(formState.date);
         const todayReal = getDefaultDate();
         const todayTag = document.getElementById('day-today-tag');
@@ -223,7 +317,7 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           todayTag.textContent = '今日';
           todayTag.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/25 text-white';
         } else if (formState.date < todayReal) {
-          todayTag.textContent = '補填／回顧';
+          todayTag.textContent = isRecordCompleted(records[formState.date]) ? '⭐ 已完成回顧' : '補填／回顧';
           todayTag.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-200/30 text-amber-100';
         } else {
           todayTag.textContent = '預覽未來日子';
@@ -236,61 +330,88 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
 
         const phaseBanner = document.getElementById('phase-banner');
         const enzymeHint = document.getElementById('enzyme-target-hint');
-        if (dayNum <= 14) {
-          phaseBanner.textContent = '第一階段（第 1–14 日）：酵素限量 10 mL／日，其餘四品（益生菌、腸快適、蝦青素、Q10）按正常份量服用，每餐拍照記錄。';
-          enzymeHint.textContent = '今日限量：10 mL（配水合計約 30 mL 計入每日限水）';
-        } else if (dayNum <= 28) {
-          phaseBanner.textContent = '第二階段（第 15–28 日）：若頭 14 日無不適，酵素進階至 20 mL／日（連水約 60 mL），其餘四品維持正常服用。';
-          enzymeHint.textContent = '今日目標：20 mL（配兩倍水合計約 60 mL，可分早晚各 10 mL）';
+        if (formState.date >= V2_START_DATE) {
+          phaseBanner.textContent = '12/16 新階段重點：早餐全熟暖胃、Cal+D3 鈣片搬午餐、奶類搬 10:30、減鹽減湯換營養奶、每日坐姿勾腳尖；酵素續維持 10 mL（配溫水）！';
+          enzymeHint.textContent = '12/16 共識：維持 10 mL 配溫水隨餐／餐前小口飲（連續零咳嗽好安心）';
+        } else if (dayNum <= 14) {
+          phaseBanner.textContent = '基礎期（11/23–12/06）：酵素 10 mL／日，其餘四品按正常份量服用，每餐拍照記錄。';
+          enzymeHint.textContent = '基礎期紀錄：10 mL（配溫水計入限水）';
         } else {
-          phaseBanner.textContent = '第三階段（第 29–30 日起）：若前 28 日均無特殊反應或不適且限水充足，才考慮加至正常份量 30 mL／日（連水約 90 mL）。';
-          enzymeHint.textContent = '評估加量期：無不適才考慮 30 mL（連水約 90 mL），否則維持 20 mL';
+          phaseBanner.textContent = '過渡期（12/07–12/15）：維持 10 mL 酵素觀察零咳嗽，同步完成三科覆診檢視。';
+          enzymeHint.textContent = '維持 10 mL（配溫水隨餐／餐前小口飲）';
         }
 
-        // 覆診提示
         const visitText = document.getElementById('next-visit-text');
-        if (dayNum === 14) {
-          visitText.textContent = '📌 第 14 日檢查點：檢視頭兩週腸胃與血壓耐受，確認明日酵素是否由 10 mL 升至 20 mL';
-        } else if (dayNum === 28) {
-          visitText.textContent = '📌 第 28 日檢查點：檢視前四週有無特殊反應或不適，評估明日是否考慮加至正常份量 30 mL';
-        } else if (formState.date === '2026-12-07') {
-          visitText.textContent = '🏥 今日 12月7日 內科覆診：請帶同體重、飲食相片、排便及血壓紀錄給醫生參考';
+        if (formState.date === '2026-12-07') {
+          visitText.textContent = '🏥 12月7日 內科覆診紀錄（已預約 2027/04/12 HSA 核子掃描）';
         } else if (formState.date === '2026-12-08') {
-          visitText.textContent = '🥗 今日 12月8日 營養部覆診：帶同每餐相片、食量比例與限水紀錄核對';
+          visitText.textContent = '🥗 12月8日 營養部覆診紀錄';
         } else if (formState.date === '2026-12-11') {
-          visitText.textContent = '🏥 今日 12月11日 免疫科覆診：帶同近期身體與五品配合紀錄';
+          visitText.textContent = '🏥 12月11日 免疫科覆診紀錄';
         } else {
-          visitText.textContent = '近期覆診：12月7日 內科、12月8日 營養部、12月11日 免疫科';
+          visitText.textContent = '📅 重要備忘：伊利沙伯醫院 HSA 核子掃描（2027年4月12日 09:00）｜⚠️ 須於 2027年3月29日前交費，否則自動取消！';
         }
-
-        // 除酵素前14日限量10mL外，其餘四品由第1日起均正常服用
 
         // 酵素
         document.querySelectorAll('.enzyme-btn').forEach(btn => {
-          btn.classList.toggle('choice-selected', formState.enzymeMl === Number(btn.dataset.enzyme));
+          const val = Number(btn.dataset.enzyme);
+          const sel = formState.enzymeMl === val;
+          btn.classList.toggle('choice-selected', sel && val > 0);
+          btn.classList.toggle('choice-missed', sel && val === 0);
         });
         const badge = document.getElementById('enzyme-status-badge');
+        const enzFb = document.getElementById('feedback-enzyme');
         if (formState.enzymeMl === null) {
-          badge.textContent = '未填';
-          badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700';
+          badge.textContent = '未選';
+          badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 shrink-0';
+          enzFb.className = 'hidden';
         } else if (formState.enzymeMl === 0) {
           badge.textContent = '今日未飲';
-          badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+          badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 shrink-0';
+          enzFb.textContent = '💛 記低今日未飲都好清楚，唔使有壓力，聽日再配溫水小口飲就得！';
+          enzFb.className = 'warm-note-pill';
         } else {
           badge.textContent = `已飲 ${formState.enzymeMl} mL`;
-          badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800';
+          badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 shrink-0';
+          enzFb.textContent = `✅ 好叻！已飲 ${formState.enzymeMl} mL 酵素，幫腸胃暖暖地助消化！`;
+          enzFb.className = 'done-note-pill';
         }
 
-        // 其餘四品
-        setToggleBtn('toggle-probiotic', formState.probioticDone, '✓ 已食 1 包');
-        setToggleBtn('toggle-gut', formState.gutDone, '✓ 已食 1 包');
-        setToggleBtn('toggle-asta', formState.astaDone, '✓ 已服用');
-        setToggleBtn('toggle-q10', formState.q10Done, '✓ 已服用');
+        // 其餘四品（明確二選一：已服用 vs 今日未食）
+        setProductChoice('probiotic', formState.probioticStatus, '✓ 已食 1 包', '三效益生菌');
+        setProductChoice('gut', formState.gutStatus, '✓ 已食 1 包', '腸快適');
+        setProductChoice('asta', formState.astaStatus, '✓ 已服用', '蝦青素');
+        setProductChoice('q10', formState.q10Status, '✓ 已服用', 'Q10');
         updateFluidHint();
+
+        // 新項目：飲食提醒＋坐姿勾腳運動＋3-6呼吸
+        document.querySelectorAll('.v2-btn').forEach(btn => {
+          const k = btn.dataset.v2Key;
+          const v = btn.dataset.v2Val;
+          const cur = formState.v2[k] || '';
+          btn.classList.toggle('choice-done', cur === v && (v === 'done' || v === 'full'));
+          btn.classList.toggle('choice-partial', cur === v && v === 'partial');
+          btn.classList.toggle('choice-missed', cur === v && (v === 'missed' || v === 'rest'));
+        });
+        Object.keys(V2_FEEDBACK).forEach(k => {
+          const fbEl = document.getElementById(`feedback-${k}`);
+          if (!fbEl) return;
+          const val = formState.v2[k] || '';
+          if (!val) {
+            fbEl.className = 'hidden';
+            fbEl.textContent = '';
+          } else {
+            fbEl.textContent = V2_FEEDBACK[k][val] || '';
+            fbEl.className = (val === 'missed' || val === 'rest') ? 'warm-note-pill' : 'done-note-pill';
+          }
+        });
 
         // 四餐文字與相片
         MEALS.forEach(m => {
-          document.getElementById(`note-${m.key}`).value = formState.meals[m.key].note || '';
+          const noteVal = formState.meals[m.key].note || '';
+          document.getElementById(`note-${m.key}`).value = noteVal;
+          const skipBtn = document.querySelector(`[data-meal-skip="${m.key}"]`);
+          if (skipBtn) skipBtn.classList.toggle('quick-chip-active', noteVal.includes('未食') || noteVal.includes('無加餐'));
           renderMealPhotoGrid(m.key);
         });
         document.getElementById('meal-photo-total-badge').textContent = `今日已傳 ${getTotalPhotosForRecord(formState)} 張`;
@@ -305,9 +426,23 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
 
         // 體重與血壓
         document.getElementById('input-weight').value = formState.weight;
+        const wSkipBtn = document.getElementById('btn-weight-skip');
+        if (wSkipBtn) wSkipBtn.classList.toggle('quick-chip-active', Boolean(formState.v2.weightSkipped));
         updateWeightHint();
+
         document.getElementById('input-sbp').value = formState.sbp || '';
         document.getElementById('input-dbp').value = formState.dbp || '';
+        const bpSkipBtn = document.getElementById('btn-bp-skip');
+        if (bpSkipBtn) bpSkipBtn.classList.toggle('quick-chip-active', Boolean(formState.v2.bpSkipped));
+        const bpSkipNote = document.getElementById('bp-skip-note');
+        if (bpSkipNote) {
+          if (formState.v2.bpSkipped) {
+            bpSkipNote.textContent = '💛 已記錄今日未量血壓，唔緊要呀，聽朝舒服時再順手量度就得！';
+            bpSkipNote.className = 'warm-note-pill';
+          } else {
+            bpSkipNote.className = 'hidden';
+          }
+        }
         checkBpWarning();
 
         // 排便
@@ -323,6 +458,27 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         updateTopProgressUI();
       }
 
+      function setProductChoice(key, status, doneText, label) {
+        const doneBtn = document.getElementById(`toggle-${key}`);
+        const skipBtn = document.getElementById(`skip-${key}`);
+        const fbEl = document.getElementById(`feedback-${key}`);
+        if (doneBtn) {
+          doneBtn.textContent = doneText;
+          doneBtn.classList.toggle('choice-done', status === 'done');
+        }
+        if (skipBtn) {
+          skipBtn.classList.toggle('choice-missed', status === 'skip');
+        }
+        if (fbEl) {
+          if (status === 'skip') {
+            fbEl.textContent = `💛 唔緊要呀！誠實記低今日未食${label}已經好好，唔使自責，聽日再繼續！`;
+            fbEl.className = 'warm-note-pill';
+          } else {
+            fbEl.className = 'hidden';
+          }
+        }
+      }
+
       function setToggleBtn(id, active, doneText) {
         const el = document.getElementById(id);
         el.textContent = active ? doneText : '未完成';
@@ -332,18 +488,22 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
       function updateWeightHint() {
         const w = parseFloat(document.getElementById('input-weight').value);
         const hint = document.getElementById('weight-diff-hint');
+        if (formState.v2?.weightSkipped) {
+          hint.textContent = '💛 已記錄今日未量體重，唔緊要呀，聽朝如廁後再輕鬆量！';
+          return;
+        }
         if (!isNaN(w) && w > 0) {
           const diff = (w - BASELINE_WEIGHT).toFixed(1);
           hint.textContent = `較基線 (39.0 kg)：${diff > 0 ? '+' : ''}${diff} kg（請同時留意腳腫有否增加）`;
         } else {
-          hint.textContent = '如廁後、早餐前量度；請同時留意腳腫有否增加';
+          hint.textContent = '如廁後、早餐前量度；如今日未量可按右上「今日未量體重」';
         }
       }
 
       function checkBpWarning() {
         const sbp = parseFloat(document.getElementById('input-sbp').value);
         const warn = document.getElementById('bp-warning');
-        if (!isNaN(sbp) && sbp > 0 && sbp < 95) {
+        if (!isNaN(sbp) && sbp > 0 && sbp <= 95) {
           warn.classList.remove('hidden');
         } else {
           warn.classList.add('hidden');
@@ -470,15 +630,28 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           e.target.value = '';
           CLOUD.photosBusy = false;
           markCloudDirty();
-          const saved = await saveCurrentDay(true);
+          const saved = await saveDraftForPhotos();
           playTapChime();
-          if (saved && added) showToast(`好叻！已上載 ${added} 張膳食相並自動儲存`);
+          if (saved && added) showToast(`好叻！已暫存 ${added} 張膳食相；全部項目填齊按底部即可領金星⭐`);
         });
       });
 
       document.querySelectorAll('[data-meal-note]').forEach(inp => {
         inp.addEventListener('input', (e) => {
           formState.meals[inp.dataset.mealNote].note = e.target.value;
+          markCloudDirty();
+          updateTopProgressUI();
+        });
+      });
+
+      document.querySelectorAll('[data-meal-skip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mealKey = btn.dataset.mealSkip;
+          formState.meals[mealKey].note = mealKey === 'snack' ? '今日無加餐（唔緊要）' : '今餐未食／暫無紀錄';
+          playTapChime();
+          markCloudDirty();
+          renderFormUI(getDayNumber(formState.date));
+          showToast('💛 已清楚記錄，唔使有壓力！');
         });
       });
 
@@ -486,92 +659,159 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         btn.addEventListener('click', () => {
           formState.enzymeMl = Number(btn.dataset.enzyme);
           playTapChime();
+          markCloudDirty();
           renderFormUI(getDayNumber(formState.date));
         });
       });
 
-      document.getElementById('toggle-probiotic').addEventListener('click', () => {
-        formState.probioticDone = !formState.probioticDone;
-          playTapChime();
+      function setProd(key, status) {
+        formState[`${key}Status`] = status;
+        formState[`${key}Done`] = status === 'done';
+        playTapChime();
+        markCloudDirty();
         renderFormUI(getDayNumber(formState.date));
+      }
+      document.getElementById('toggle-probiotic').addEventListener('click', () => setProd('probiotic', 'done'));
+      document.getElementById('toggle-gut').addEventListener('click', () => setProd('gut', 'done'));
+      document.getElementById('toggle-asta').addEventListener('click', () => setProd('asta', 'done'));
+      document.getElementById('toggle-q10').addEventListener('click', () => setProd('q10', 'done'));
+      document.querySelectorAll('[data-prod-skip]').forEach(btn => {
+        btn.addEventListener('click', () => setProd(btn.dataset.prodSkip, 'skip'));
       });
-      document.getElementById('toggle-gut').addEventListener('click', () => {
-        formState.gutDone = !formState.gutDone;
+
+      document.querySelectorAll('.v2-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!formState.v2) formState.v2 = createEmptyV2();
+          formState.v2[btn.dataset.v2Key] = btn.dataset.v2Val;
           playTapChime();
-        renderFormUI(getDayNumber(formState.date));
+          markCloudDirty();
+          renderFormUI(getDayNumber(formState.date));
+        });
       });
-      document.getElementById('toggle-asta').addEventListener('click', () => {
-        formState.astaDone = !formState.astaDone;
-          playTapChime();
-        renderFormUI(getDayNumber(formState.date));
-      });
-      document.getElementById('toggle-q10').addEventListener('click', () => {
-        formState.q10Done = !formState.q10Done;
-          playTapChime();
+
+      document.getElementById('btn-weight-skip').addEventListener('click', () => {
+        if (!formState.v2) formState.v2 = createEmptyV2();
+        formState.v2.weightSkipped = !formState.v2.weightSkipped;
+        if (formState.v2.weightSkipped) formState.weight = '';
+        playTapChime();
+        markCloudDirty();
         renderFormUI(getDayNumber(formState.date));
       });
 
       document.getElementById('btn-weight-minus').addEventListener('click', () => {
+        if (!formState.v2) formState.v2 = createEmptyV2();
+        formState.v2.weightSkipped = false;
         const cur = parseFloat(document.getElementById('input-weight').value) || BASELINE_WEIGHT;
         const next = Math.max(25, cur - 0.1).toFixed(1);
         document.getElementById('input-weight').value = next;
         formState.weight = next;
-        updateWeightHint();
+        markCloudDirty();
+        renderFormUI(getDayNumber(formState.date));
       });
       document.getElementById('btn-weight-plus').addEventListener('click', () => {
+        if (!formState.v2) formState.v2 = createEmptyV2();
+        formState.v2.weightSkipped = false;
         const cur = parseFloat(document.getElementById('input-weight').value) || BASELINE_WEIGHT;
         const next = Math.min(80, cur + 0.1).toFixed(1);
         document.getElementById('input-weight').value = next;
         formState.weight = next;
-        updateWeightHint();
+        markCloudDirty();
+        renderFormUI(getDayNumber(formState.date));
       });
       document.getElementById('input-weight').addEventListener('input', (e) => {
+        if (!formState.v2) formState.v2 = createEmptyV2();
         formState.weight = e.target.value;
+        if (e.target.value.trim()) formState.v2.weightSkipped = false;
+        markCloudDirty();
         updateWeightHint();
+        updateTopProgressUI();
+      });
+
+      document.getElementById('btn-bp-skip').addEventListener('click', () => {
+        if (!formState.v2) formState.v2 = createEmptyV2();
+        formState.v2.bpSkipped = !formState.v2.bpSkipped;
+        if (formState.v2.bpSkipped) { formState.sbp = ''; formState.dbp = ''; }
+        playTapChime();
+        markCloudDirty();
+        renderFormUI(getDayNumber(formState.date));
       });
 
       document.getElementById('input-sbp').addEventListener('input', (e) => {
+        if (!formState.v2) formState.v2 = createEmptyV2();
         formState.sbp = e.target.value;
+        if (e.target.value.trim()) formState.v2.bpSkipped = false;
+        markCloudDirty();
         checkBpWarning();
+        updateTopProgressUI();
       });
       document.getElementById('input-dbp').addEventListener('input', (e) => {
+        if (!formState.v2) formState.v2 = createEmptyV2();
         formState.dbp = e.target.value;
+        if (e.target.value.trim()) formState.v2.bpSkipped = false;
+        markCloudDirty();
+        updateTopProgressUI();
       });
 
       document.querySelectorAll('.intake-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           formState.intakePct = Number(btn.dataset.intake);
+          playTapChime();
+          markCloudDirty();
           renderFormUI(getDayNumber(formState.date));
         });
       });
       document.querySelectorAll('.comfort-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           formState.comfort = btn.dataset.comfort;
+          playTapChime();
+          markCloudDirty();
           renderFormUI(getDayNumber(formState.date));
         });
       });
       document.querySelectorAll('.stool-count-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           formState.stoolCount = btn.dataset.stoolCount;
+          if (formState.stoolCount === '0次' && !formState.stoolType) formState.stoolType = '今日無排便';
+          playTapChime();
+          markCloudDirty();
           renderFormUI(getDayNumber(formState.date));
         });
       });
       document.querySelectorAll('.stool-type-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           formState.stoolType = btn.dataset.stoolType;
+          playTapChime();
+          markCloudDirty();
           renderFormUI(getDayNumber(formState.date));
         });
       });
       document.getElementById('input-notes').addEventListener('input', (e) => {
         formState.notes = e.target.value;
+        markCloudDirty();
+        updateTopProgressUI();
+      });
+      document.querySelectorAll('[data-note-chip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          formState.notes = btn.dataset.noteChip;
+          document.getElementById('input-notes').value = formState.notes;
+          playTapChime();
+          markCloudDirty();
+          updateTopProgressUI();
+        });
+      });
+
+      document.getElementById('btn-open-trophies').addEventListener('click', () => {
+        playTapChime();
+        switchTab('progress');
+        document.getElementById('weekly-trophy-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
       function getCompletedDaysCount() {
-        return Object.keys(records).length;
+        return Object.values(records).filter(isRecordCompleted).length;
       }
 
       function getCurrentStreak() {
-        const keys = Object.keys(records).sort();
+        const keys = Object.keys(records).filter(k => isRecordCompleted(records[k])).sort();
         if (!keys.length) return 0;
         let streak = 1;
         for (let i = keys.length - 1; i > 0; i--) {
@@ -616,47 +856,143 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         return pool[(dayNum + doneCount) % pool.length];
       }
 
+      function validateCompleteForStar(state) {
+        const v2 = state.v2 || createEmptyV2();
+        const missing = [];
+        const mealNames = { breakfast: '🌅 早餐', lunch: '☀️ 午餐', snack: '🥛 10:30 營養奶／加餐', dinner: '🌙 晚餐' };
+        for (const m of MEALS) {
+          const info = state.meals?.[m.key] || { note: '', photos: [] };
+          const hasNote = Boolean((info.note || '').trim());
+          const hasPhoto = Boolean(info.photos && info.photos.length > 0);
+          if (!hasNote && !hasPhoto) missing.push({ label: mealNames[m.key], selector: `[data-meal-card="${m.key}"]` });
+        }
+        if (state.intakePct === null || state.intakePct === undefined) missing.push({ label: '🍽️ 今日整體食量', selector: '#field-intake' });
+        if (!state.comfort) missing.push({ label: '🫧 餐後腸胃感受', selector: '#field-comfort' });
+        if (state.enzymeMl === null || state.enzymeMl === undefined) missing.push({ label: '① 酵素', selector: '#field-enzyme' });
+        if (!state.probioticStatus) missing.push({ label: '② 三效益生菌', selector: '#card-probiotic' });
+        if (!state.gutStatus) missing.push({ label: '③ 腸快適', selector: '#card-gut' });
+        if (!state.astaStatus) missing.push({ label: '④ 蝦青素', selector: '#card-asta' });
+        if (!state.q10Status) missing.push({ label: '⑤ Q10', selector: '#card-q10' });
+        if (!v2.dietWarmBreakfast) missing.push({ label: '🍳 早餐全熟暖胃', selector: '#card-v2-dietWarmBreakfast' });
+        if (!v2.dietCalciumTiming) missing.push({ label: '⏰ 鈣片搬午餐・奶搬 10:30', selector: '#card-v2-dietCalciumTiming' });
+        if (!v2.dietLowSaltNoTrigger) missing.push({ label: '🥣 減鹽減湯・避雷飲食', selector: '#card-v2-dietLowSaltNoTrigger' });
+        if (!v2.dietMidMorningMilk) missing.push({ label: '🥛 10:30 營養奶／先食魚蛋', selector: '#card-v2-dietMidMorningMilk' });
+        if (!v2.ankleExercise) missing.push({ label: '🦶 坐姿勾腳尖運動', selector: '#card-v2-ankleExercise' });
+        if (!v2.breathing36) missing.push({ label: '🌬️ 3–6 慢吐氣呼吸', selector: '#card-v2-breathing36' });
+        const hasWeight = Boolean(String(state.weight || '').trim());
+        if (!hasWeight && !v2.weightSkipped) missing.push({ label: '⚖️ 晨起體重', selector: '#field-weight' });
+        if (!state.stoolCount) missing.push({ label: '🚽 排便次數', selector: '#field-stool-count' });
+        if (!state.stoolType) missing.push({ label: '🚽 排便狀態', selector: '#field-stool-type' });
+        const hasSbp = Boolean(String(state.sbp || '').trim());
+        const hasDbp = Boolean(String(state.dbp || '').trim());
+        if (!(hasSbp && hasDbp) && !v2.bpSkipped) missing.push({ label: '💓 血壓（上壓及下壓）', selector: '#field-bp' });
+        if (!String(state.notes || '').trim()) missing.push({ label: '📝 今日狀態備註', selector: '#field-notes' });
+        return missing;
+      }
+
+      function clearMissingHighlights() {
+        document.querySelectorAll('.field-missing').forEach(el => el.classList.remove('field-missing'));
+        const box = document.getElementById('missing-fields-box');
+        if (box) box.classList.add('hidden');
+      }
+
+      function showMissingFeedback(missing) {
+        clearMissingHighlights();
+        if (!missing.length) return;
+        const box = document.getElementById('missing-fields-box');
+        const title = document.getElementById('missing-fields-title');
+        const pills = document.getElementById('missing-fields-pills');
+        title.textContent = `💛 仲差 ${missing.length} 項未點選就拎到今日顆金星⭐啦！`;
+        pills.innerHTML = '';
+        missing.forEach((item, idx) => {
+          const targetEl = document.querySelector(item.selector);
+          if (targetEl) targetEl.classList.add('field-missing');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'quick-chip quick-chip-active';
+          btn.textContent = `👉 ${item.label}`;
+          btn.addEventListener('click', () => {
+            const el = document.querySelector(item.selector);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+          pills.appendChild(btn);
+          if (idx === 0 && targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        box.classList.remove('hidden');
+      }
+
       function computeTodayCompletion() {
-        let pts = 0;
-        const total = 8; // 5 products + 1 meal photo + weight + stool
-        if (formState.enzymeMl > 0) pts++;
-        if (formState.probioticDone) pts++;
-        if (formState.gutDone) pts++;
-        if (formState.astaDone) pts++;
-        if (formState.q10Done) pts++;
-        if (getTotalPhotosForRecord(formState) > 0) pts++;
-        if (formState.weight) pts++;
-        if (formState.stoolCount) pts++;
-        return { pts, total, pct: Math.round((pts / total) * 100) };
+        const snapshot = captureCurrentDay();
+        const total = 22;
+        const missing = validateCompleteForStar(snapshot);
+        const pts = Math.max(0, total - missing.length);
+        return { pts, total, missingCount: missing.length, pct: Math.round((pts / total) * 100) };
+      }
+
+      function getCurrentLevel(doneCount) {
+        let cur = null;
+        for (const lvl of WEEKLY_LEVELS) {
+          if (doneCount >= lvl.stars) cur = lvl;
+        }
+        return cur;
       }
 
       function updateTopProgressUI() {
         const doneCount = getCompletedDaysCount();
-        const pct = Math.min(100, Math.round((doneCount / 30) * 100));
-        document.getElementById('top-progress-text').textContent = `⭐ 已完成 ${doneCount} / 30 天（累積 ${doneCount} 顆金星）`;
-        document.getElementById('top-remaining-text').textContent = doneCount >= 30 ? '全部達標 🎉' : `仲有 ${30 - doneCount} 天`;
-        document.getElementById('top-progress-pct').textContent = `${pct}%`;
+        const curLvl = getCurrentLevel(doneCount);
+        const nextMilestone = (Math.floor(doneCount / 7) + 1) * 7;
+        const weekCount = doneCount % 7;
+        const pct = Math.min(100, Math.round((doneCount / Math.max(30, nextMilestone)) * 100));
+
+        document.getElementById('top-progress-text').textContent = `⭐ 已累積 ${doneCount} 顆同行金星`;
+        document.getElementById('top-remaining-text').textContent = `距離下一級仲差 ${7 - weekCount} 日`;
+        document.getElementById('top-progress-pct').textContent = `${doneCount}⭐`;
         document.getElementById('top-progress-bar').style.width = `${pct}%`;
 
+        const heroLvl = document.getElementById('hero-level-pill');
+        if (heroLvl) {
+          heroLvl.textContent = curLvl ? `${curLvl.icon} Lv.${curLvl.lv} ${curLvl.title}` : '🌱 Lv.0 暖胃起步中';
+        }
+        const wkLbl = document.getElementById('weekly-progress-label');
+        const wkHint = document.getElementById('weekly-progress-hint');
+        const wkPips = document.getElementById('weekly-pip-row');
+        if (wkLbl && wkHint && wkPips) {
+          const showingFullWeek = doneCount > 0 && weekCount === 0;
+          const filledPips = showingFullWeek ? 7 : weekCount;
+          wkLbl.textContent = showingFullWeek
+            ? `🏆 剛完成第 ${doneCount / 7} 週滿星升級（7 / 7 日）！`
+            : `🏆 週升級進度：${weekCount} / 7 日`;
+          wkHint.textContent = showingFullWeek
+            ? '開啟新一週 7 日旅程！'
+            : `再完成 ${7 - weekCount} 日即解鎖下一個華麗升級畫面 ✨`;
+          wkPips.innerHTML = '';
+          for (let i = 0; i < 7; i++) {
+            const pip = document.createElement('span');
+            pip.className = i < filledPips
+              ? 'inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-300 text-amber-950 text-xs font-extrabold shadow-sm'
+              : 'inline-flex items-center justify-center w-6 h-6 rounded-full bg-white/15 text-teal-100/70 text-xs font-semibold border border-white/20';
+            pip.textContent = i < filledPips ? '⭐' : String(i + 1);
+            wkPips.appendChild(pip);
+          }
+        }
+
         const todayComp = computeTodayCompletion();
-        document.getElementById('today-live-score').textContent = `今日進度 ${todayComp.pct}%`;
+        document.getElementById('today-live-score').textContent = `今日已填 ${todayComp.pts}/${todayComp.total}`;
         const cheerTitle = document.getElementById('cheer-card-title');
         const topEnc = document.getElementById('top-encouragement');
-        const photoCount = getTotalPhotosForRecord(formState);
-        const prodDone = (formState.enzymeMl > 0 ? 1 : 0) + (formState.probioticDone ? 1 : 0) + (formState.gutDone ? 1 : 0) + (formState.astaDone ? 1 : 0) + (formState.q10Done ? 1 : 0);
-
-        if (todayComp.pct >= 85) {
-          cheerTitle.textContent = '好叻呀 Ms Lai！今日幾乎全部完成！';
-          topEnc.textContent = `今日已經完成 ${prodDone}/5 款產品同上載咗 ${photoCount} 張膳食相，記住按下面「儲存今日紀錄」拎埋今日顆金星獎勵⭐！`;
-        } else if (todayComp.pct > 0) {
-          cheerTitle.textContent = '做得好好！已經開始咗今日嘅照顧';
-          topEnc.textContent = `你已經完成咗今日 ${todayComp.pct}% 進度（${prodDone}/5 款產品、${photoCount} 張餐食相），慢慢嚟、唔使急，身體會感受到你呢份用心。`;
+        if (todayComp.missingCount === 0) {
+          clearMissingHighlights();
+          cheerTitle.textContent = '好叻呀 Ms Lai！今日 22 項全部填齊啦 🎉';
+          topEnc.textContent = '快啲按下面「⭐ 完成今日打卡・領取金星」，把今日份用心同金星穩穩收好！';
+        } else if (todayComp.pts > 0) {
+          cheerTitle.textContent = `做得好好！今日已填咗 ${todayComp.pct}%（仲差 ${todayComp.missingCount} 項）`;
+          topEnc.textContent = '未做到嘅項目都可以安心按「今日未做到／未量」，絕不責備，填齊 22 項即刻送你今日顆金星⭐！';
         } else if (doneCount === 0) {
-          cheerTitle.textContent = 'Ms Lai，歡迎開始我哋嘅 30 天同行！';
-          topEnc.textContent = '唔使有壓力，今日只要順手影低每一餐、跟住服用五品，晚上按「儲存今日紀錄」就會點亮第一顆金星⭐。';
+          cheerTitle.textContent = 'Ms Lai，歡迎開啟每日養身打卡！';
+          topEnc.textContent = '每一項只需輕按一下，未做都可以揀「今日未做到」，全部填好按儲存就會點亮金星⭐，滿 7 日更有華麗升級畫面！';
         } else {
-          cheerTitle.textContent = `你已經儲到 ${doneCount} 顆金星，非常值得欣賞！`;
-          topEnc.textContent = '每一個平凡日子嘅小堅持，都係幫身體慢慢儲力氣同長肉嘅基礎，今日我哋繼續穩穩陣陣咁行。';
+          cheerTitle.textContent = `你已經儲到 ${doneCount} 顆金星，非常值得拍掌！`;
+          topEnc.textContent = '今日一樣唔使急、唔使追求一百分，逐項輕按紀錄（未做都照實記低），填齊就拎多一顆金星⭐！';
         }
       }
 
@@ -709,33 +1045,133 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         setTimeout(() => { bar.style.width = `${pct}%`; }, 120);
       }
 
+      function launchWeeklyConfetti() {
+        const stage = document.getElementById('weekly-confetti-stage');
+        if (!stage) return;
+        stage.innerHTML = '';
+        const colors = ['#f59e0b', '#10b981', '#0f766e', '#fbbf24', '#fb7185', '#38bdf8', '#a855f7'];
+        for (let i = 0; i < 42; i++) {
+          const c = document.createElement('span');
+          c.className = 'confetti-piece';
+          const isStar = i % 5 === 0;
+          if (isStar) {
+            c.textContent = i % 10 === 0 ? '⭐' : '✨';
+            c.style.fontSize = `${12 + (i % 4) * 4}px`;
+          } else {
+            c.style.width = `${6 + (i % 4) * 3}px`;
+            c.style.height = `${10 + (i % 3) * 5}px`;
+            c.style.backgroundColor = colors[i % colors.length];
+          }
+          c.style.left = `${Math.round((i / 42) * 96 + (Math.random() * 6 - 3))}%`;
+          c.style.setProperty('--cx', `${Math.round(Math.random() * 90 - 45)}px`);
+          c.style.setProperty('--cy', `${340 + Math.round(Math.random() * 180)}px`);
+          c.style.setProperty('--crot', `${Math.round(Math.random() * 720 - 360)}deg`);
+          c.style.setProperty('--dur', `${(1.8 + Math.random() * 1.3).toFixed(2)}s`);
+          c.style.setProperty('--delay', `${(Math.random() * 0.45).toFixed(2)}s`);
+          stage.appendChild(c);
+        }
+      }
+
+      function showWeeklyUpgradeModal(levelObj, totalStars) {
+        const modal = document.getElementById('modal-weekly-upgrade');
+        if (!modal) return;
+        const lv = levelObj || WEEKLY_LEVELS[Math.min(WEEKLY_LEVELS.length - 1, Math.max(0, Math.floor(totalStars / 7) - 1))];
+        const completedKeys = Object.keys(records).filter(k => isRecordCompleted(records[k])).sort();
+        const recent7 = completedKeys.slice(-7).map(k => records[k]);
+        const weekPhotos = recent7.reduce((s, r) => s + getTotalPhotosForRecord(r), 0);
+        const weekAnkle = recent7.filter(r => r.v2 && (r.v2.ankleExercise === 'full' || r.v2.ankleExercise === 'partial')).length;
+
+        document.getElementById('weekly-level-badge').textContent = `🎉 第 ${lv.lv} 週 7 日完成・華麗升級 LV.${lv.lv}！`;
+        document.getElementById('weekly-crest-icon').textContent = lv.icon;
+        document.getElementById('weekly-crest-lv').textContent = `LV.${lv.lv}`;
+        document.getElementById('weekly-upgrade-title').textContent = `解鎖：${lv.title}！`;
+        document.getElementById('weekly-upgrade-subtitle').textContent = `已累積 ${totalStars} 顆同行金星 ⭐`;
+        document.getElementById('weekly-upgrade-message').textContent = lv.msg;
+        document.getElementById('weekly-stat-photos').textContent = `${weekPhotos} 張`;
+        document.getElementById('weekly-stat-ankle').textContent = `${weekAnkle} 日`;
+        document.getElementById('weekly-stat-stars').textContent = `${totalStars} 顆`;
+
+        const starRow = document.getElementById('weekly-seven-stars');
+        starRow.innerHTML = '';
+        for (let i = 0; i < 7; i++) {
+          const sp = document.createElement('span');
+          sp.className = 'weekly-star-pip';
+          sp.style.animationDelay = `${0.12 + i * 0.09}s`;
+          sp.textContent = '⭐';
+          starRow.appendChild(sp);
+        }
+
+        modal.classList.remove('hidden');
+        launchWeeklyConfetti();
+        playWeeklyUpgradeFanfare();
+      }
+
+      function renderWeeklyTrophyCabinet() {
+        const grid = document.getElementById('weekly-trophy-grid');
+        if (!grid) return;
+        const doneCount = getCompletedDaysCount();
+        const curLvl = getCurrentLevel(doneCount);
+        const badge = document.getElementById('trophy-level-badge');
+        if (badge) badge.textContent = curLvl ? `Lv.${curLvl.lv} ${curLvl.icon}` : 'Lv.0 起步中';
+
+        grid.innerHTML = '';
+        WEEKLY_LEVELS.forEach(lvl => {
+          const unlocked = doneCount >= lvl.stars;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `rounded-2xl p-3 text-center space-y-1 transition ${unlocked ? 'trophy-card-unlocked' : 'trophy-card-locked'}`;
+          card.innerHTML = `
+            <div class="text-3xl leading-none">${unlocked ? lvl.icon : '🔒'}</div>
+            <p class="text-xs font-extrabold ${unlocked ? 'text-amber-950' : 'text-slate-500'}">第 ${lvl.lv} 週 · Lv.${lvl.lv}</p>
+            <p class="text-[11px] font-semibold ${unlocked ? 'text-teal-900' : 'text-slate-400'}">${lvl.title}</p>
+            <p class="text-[10px] ${unlocked ? 'text-amber-700 font-bold' : 'text-slate-400'}">${unlocked ? '✨ 點擊重溫慶祝' : `需滿 ${lvl.stars} 顆星`}</p>
+          `;
+          if (unlocked) {
+            card.addEventListener('click', () => {
+              ensureAudioCtx();
+              showWeeklyUpgradeModal(lvl, doneCount);
+            });
+          } else {
+            card.addEventListener('click', () => {
+              showToast(`儲滿 ${lvl.stars} 顆金星即解鎖「${lvl.title}」（仲差 ${lvl.stars - doneCount} 日）✨`);
+            });
+          }
+          grid.appendChild(card);
+        });
+      }
+
       function renderStarCalendarWall() {
         const grid = document.getElementById('star-calendar-grid');
         if (!grid) return;
         const doneCount = getCompletedDaysCount();
-        const pct = Math.min(100, Math.round((doneCount / 30) * 100));
-        document.getElementById('progress-star-count').textContent = `⭐ ${doneCount} / 30`;
+        const totalSpan = 53; // 2026-11-23 至 2027-01-14（含原計劃＋新30天）
+        const pct = Math.min(100, Math.round((doneCount / totalSpan) * 100));
+        document.getElementById('progress-star-count').textContent = `⭐ ${doneCount} 顆`;
         document.getElementById('progress-wall-bar').style.width = `${pct}%`;
 
         grid.innerHTML = '';
         const start = new Date(START_DATE + 'T00:00:00');
-        for (let i = 0; i < 30; i++) {
+        for (let i = 0; i < totalSpan; i++) {
           const d = new Date(start.getTime() + i * 86400000);
           const yyyy = d.getFullYear();
           const mm = String(d.getMonth() + 1).padStart(2, '0');
           const dd = String(d.getDate()).padStart(2, '0');
           const dateStr = `${yyyy}-${mm}-${dd}`;
-          const done = Boolean(records[dateStr]);
+          const rec = records[dateStr];
+          const done = isRecordCompleted(rec);
+          const isDraft = Boolean(rec && !done);
 
           const cell = document.createElement('button');
           cell.type = 'button';
           cell.className = done
             ? 'rounded-xl p-2 border border-amber-300 bg-amber-50 hover:bg-amber-100 flex flex-col items-center justify-center transition'
-            : 'rounded-xl p-2 border border-slate-200 bg-slate-50 hover:bg-slate-100 flex flex-col items-center justify-center transition';
+            : isDraft
+              ? 'rounded-xl p-2 border border-teal-300 bg-teal-50 hover:bg-teal-100 flex flex-col items-center justify-center transition'
+              : 'rounded-xl p-2 border border-slate-200 bg-slate-50 hover:bg-slate-100 flex flex-col items-center justify-center transition';
           cell.innerHTML = `
-            <span class="text-[11px] font-semibold ${done ? 'text-amber-900' : 'text-slate-500'}">D${i + 1}</span>
-            <span class="text-lg leading-tight my-0.5">${done ? '⭐' : '☆'}</span>
-            <span class="text-[10px] ${done ? 'text-amber-700' : 'text-slate-400'}">${mm}/${dd}</span>
+            <span class="text-[11px] font-semibold ${done ? 'text-amber-900' : isDraft ? 'text-teal-800' : 'text-slate-500'}">D${i + 1}</span>
+            <span class="text-lg leading-tight my-0.5">${done ? '⭐' : isDraft ? '📝' : '☆'}</span>
+            <span class="text-[10px] ${done ? 'text-amber-700' : isDraft ? 'text-teal-700' : 'text-slate-400'}">${mm}/${dd}</span>
           `;
           cell.addEventListener('click', () => {
             loadDateToForm(dateStr);
@@ -751,30 +1187,76 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         formState.dbp = document.getElementById('input-dbp').value.trim();
         formState.notes = document.getElementById('input-notes').value.trim();
         MEALS.forEach(m => { formState.meals[m.key].note = document.getElementById(`note-${m.key}`).value.trim(); });
+        if (!formState.v2) formState.v2 = createEmptyV2();
         return JSON.parse(JSON.stringify(formState));
       }
       let cloudTimer = null;
       let cloudRevision = 0;
       let cloudSavedRevision = 0;
       let cloudPending = null;
-      function markCloudDirty() { cloudRevision++; CLOUD.status('有新內容，正在準備儲存…'); }
+      function markCloudDirty() { cloudRevision++; CLOUD.status('有新內容，填齊 22 項按底部按鈕即可領金星⭐'); }
       function scheduleCloudSave() {
+        // 僅於提醒設定更新時同步雲端；未填齊的每日紀錄絕不自動偷存領星
         if (!CLOUD.ready || CLOUD.loading) return;
-        markCloudDirty(); clearTimeout(cloudTimer);
-        cloudTimer = setTimeout(() => saveCurrentDay(true), 1400);
+        const snapshot = captureCurrentDay();
+        if (validateCompleteForStar(snapshot).length === 0 && isRecordCompleted(records[snapshot.date])) {
+          markCloudDirty(); clearTimeout(cloudTimer);
+          cloudTimer = setTimeout(() => saveCurrentDay(true), 1400);
+        }
+      }
+      async function saveDraftForPhotos() {
+        clearTimeout(cloudTimer);
+        if (cloudPending) { const ok = await cloudPending; if (!ok) return false; }
+        if (!CLOUD.ready || CLOUD.photosBusy) return false;
+        const snapshot = captureCurrentDay(), sentRevision = cloudRevision;
+        const alreadyDone = isRecordCompleted(records[snapshot.date]);
+        snapshot.v2.completed = alreadyDone && validateCompleteForStar(snapshot).length === 0;
+        cloudPending = (async () => {
+          try {
+            await CLOUD.save(snapshot, savedReminder);
+            records[snapshot.date] = snapshot;
+            cloudSavedRevision = sentRevision;
+            if (!snapshot.v2.completed) CLOUD.status('已安全暫存相片草稿 · 全部項目填齊按底部即可領取今日金星 ⭐');
+            updateTopProgressUI();
+            return true;
+          } catch (error) { showToast(error.message); return false; }
+          finally { cloudPending = null; }
+        })();
+        return cloudPending;
       }
       async function saveCurrentDay(silent = false) {
         clearTimeout(cloudTimer);
         if (cloudPending) { const ok = await cloudPending; if (!ok) return false; }
         if (!CLOUD.ready || CLOUD.photosBusy) return false;
         const snapshot = captureCurrentDay(), sentRevision = cloudRevision;
+        const missing = validateCompleteForStar(snapshot);
+        if (missing.length > 0) {
+          if (!silent) {
+            playTapChime();
+            showMissingFeedback(missing);
+            showToast(`💛 仲差 ${missing.length} 項未點選，未做都可以揀「今日未做到」照樣拎星星！`);
+          }
+          return false;
+        }
+        const wasAlreadyCompleted = isRecordCompleted(records[snapshot.date]);
+        snapshot.v2.completed = true;
         cloudPending = (async () => {
           try {
             await CLOUD.save(snapshot, savedReminder);
             records[snapshot.date] = snapshot;
+            formState.v2.completed = true;
             cloudSavedRevision = sentRevision;
+            clearMissingHighlights();
             updateTopProgressUI();
-            if (sentRevision === cloudRevision && !silent) showRewardModal(getDayNumber(snapshot.date));
+            if (sentRevision === cloudRevision && !silent) {
+              const totalStars = getCompletedDaysCount();
+              if (!wasAlreadyCompleted && totalStars > 0 && totalStars % 7 === 0) {
+                const lvlObj = WEEKLY_LEVELS[Math.min(WEEKLY_LEVELS.length - 1, Math.floor(totalStars / 7) - 1)];
+                showWeeklyUpgradeModal(lvlObj, totalStars);
+              } else {
+                showRewardModal(getDayNumber(snapshot.date));
+              }
+            }
             return true;
           } catch (error) { showToast(error.message); return false; }
           finally { cloudPending = null; }
@@ -784,8 +1266,13 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
       async function switchCloudDay(dateStr) {
         if (CLOUD.photosBusy || CLOUD.loading) { document.getElementById("input-date").value = formState.date; return; }
         if (cloudRevision !== cloudSavedRevision || cloudPending) {
-          const ok = await saveCurrentDay(true);
-          if (!ok) { document.getElementById('input-date').value = formState.date; return; }
+          const snap = captureCurrentDay();
+          if (validateCompleteForStar(snap).length === 0) {
+            const ok = await saveCurrentDay(true);
+            if (!ok) { document.getElementById('input-date').value = formState.date; return; }
+          } else if (getTotalPhotosForRecord(snap) > 0) {
+            await saveDraftForPhotos();
+          }
         }
         CLOUD.loading = true; document.body.inert = true;
         try { await CLOUD.refreshDay(dateStr); loadDateToForm(dateStr); }
@@ -795,9 +1282,20 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
 
       document.getElementById('btn-save-day').addEventListener('click', () => { ensureAudioCtx(); saveCurrentDay(false); });
 
+      function formatAnkleLabel(val) {
+        if (val === 'full') return '做齊2–3組';
+        if (val === 'partial') return '做咗少少';
+        if (val === 'rest') return '今日唞下';
+        return '未填';
+      }
+      function formatYNLabel(val) {
+        if (val === 'done') return '✓';
+        if (val === 'missed') return '今日未做到';
+        return '未填';
+      }
+
       document.getElementById('btn-copy-whatsapp').addEventListener('click', () => {
-        saveCurrentDay(true);
-        const d = formState;
+        const d = captureCurrentDay();
         const dayNum = getDayNumber(d.date);
         const mealLines = MEALS.map(m => {
           const info = d.meals[m.key];
@@ -806,11 +1304,16 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           return `  ${m.label}：${info.note || '已拍照'}${pCount ? `（${pCount}張相）` : ''}`;
         }).filter(Boolean);
 
-        const bpText = d.sbp || d.dbp ? `${d.sbp || '--'}/${d.dbp || '--'} mmHg` : '未量';
+        const v2 = d.v2 || createEmptyV2();
+        const bpText = v2.bpSkipped ? '今日未量' : (d.sbp || d.dbp ? `${d.sbp || '--'}/${d.dbp || '--'} mmHg` : '未量');
+        const wtText = v2.weightSkipped ? '今日未量' : (d.weight ? d.weight + ' kg' : '未量');
+        const prodSym = st => st === 'done' ? '✓' : st === 'skip' ? '未食' : '未選';
         const lines = [
-          `【Ms Lai 每日膳食與五品紀錄｜${d.date}（第${dayNum}日）】`,
-          `• 五品：酵素 ${d.enzymeMl === null ? '未填' : d.enzymeMl + 'mL'}｜益生菌${d.probioticDone ? '✓' : '✕'}｜腸快適${d.gutDone ? '✓' : '✕'}｜蝦青素${d.astaDone ? '✓' : '✕'}｜Q10${d.q10Done ? '✓' : '✕'}`,
-          `• 晨起體重：${d.weight ? d.weight + ' kg' : '未量'}｜血壓：${bpText}`,
+          `【Ms Lai 每日膳食與養身紀錄｜${d.date}（第${dayNum}日）】`,
+          `• 五品：酵素 ${d.enzymeMl === null ? '未選' : d.enzymeMl + 'mL'}｜益生菌${prodSym(d.probioticStatus)}｜腸快適${prodSym(d.gutStatus)}｜蝦青素${prodSym(d.astaStatus)}｜Q10${prodSym(d.q10Status)}`,
+          `• 飲食提醒：熟食早餐(${formatYNLabel(v2.dietWarmBreakfast)})｜鈣奶隔離(${formatYNLabel(v2.dietCalciumTiming)})｜減鹽避雷(${formatYNLabel(v2.dietLowSaltNoTrigger)})｜10:30奶/先食蛋白(${formatYNLabel(v2.dietMidMorningMilk)})`,
+          `• 運動與呼吸：坐姿勾腳(${formatAnkleLabel(v2.ankleExercise)})｜3–6慢吐氣(${formatYNLabel(v2.breathing36)})`,
+          `• 晨起體重：${wtText}｜血壓：${bpText}`,
           `• 食量：${d.intakePct ? d.intakePct + '%' : '未填'}｜餐後感受：${d.comfort || '未填'}`,
           `• 排便：${d.stoolCount || '未填'}｜${d.stoolType || '未填'}`,
           mealLines.length ? `• 今日膳食：\n${mealLines.join('\n')}` : '• 今日膳食：未填',
@@ -875,10 +1378,12 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
 
           const top = document.createElement('div');
           top.className = 'flex items-center justify-between gap-2';
+          const done = isRecordCompleted(r);
           top.innerHTML = `
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <span class="font-bold text-slate-800">${dateStr}</span>
               <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">第 ${dayNum} 日</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${done ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">${done ? '⭐ 已領金星' : '📝 相片草稿'}</span>
             </div>
             <button type="button" class="edit-day-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">編輯／補拍</button>
           `;
@@ -904,6 +1409,13 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           card.appendChild(top);
           card.appendChild(meta);
           card.appendChild(prods);
+
+          if (r.v2 && (r.v2.dietWarmBreakfast || r.v2.ankleExercise || r.v2.breathing36)) {
+            const habits = document.createElement('p');
+            habits.className = 'text-xs text-amber-950 bg-amber-50/80 rounded-lg px-2.5 py-1.5 border border-amber-200/70';
+            habits.textContent = `飲食與運動：熟食早(${formatYNLabel(r.v2.dietWarmBreakfast)})｜鈣奶隔(${formatYNLabel(r.v2.dietCalciumTiming)})｜減鹽避雷(${formatYNLabel(r.v2.dietLowSaltNoTrigger)})｜10:30奶(${formatYNLabel(r.v2.dietMidMorningMilk)})｜勾腳(${formatAnkleLabel(r.v2.ankleExercise)})｜3–6呼吸(${formatYNLabel(r.v2.breathing36)})`;
+            card.appendChild(habits);
+          }
 
           // 按餐次顯示相片與飲食文字
           MEALS.forEach(m => {
@@ -945,16 +1457,19 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           showToast('暫時沒有紀錄可以匯出');
           return;
         }
-        const headers = ['天數', '日期', '酵素(mL)', '三效益生菌', '腸快適', '蝦青素', 'Q10', '早餐', '午餐', '營養奶/加餐', '晚餐', '食量(%)', '餐後感受', '排便次數', '排便狀態', '晨起體重(kg)', '上壓', '下壓', '相片總數', '備註'];
+        const headers = ['天數', '日期', '已領金星', '酵素(mL)', '三效益生菌', '腸快適', '蝦青素', 'Q10', '早餐全熟', '鈣奶隔離', '減鹽避雷', '10:30奶/先食蛋白', '坐姿勾腳運動', '3-6慢吐氣', '早餐', '午餐', '營養奶/加餐', '晚餐', '食量(%)', '餐後感受', '排便次數', '排便狀態', '晨起體重(kg)', '上壓', '下壓', '相片總數', '備註'];
         const rows = keys.map(k => {
           const r = records[k];
+          const v2 = r.v2 || {};
           const esc = (v) => `"${String(v ?? '').replace(/^[=+@-]/, "'").replace(/"/g, '""')}"`;
           return [
-            getDayNumber(k), k, r.enzymeMl ?? '', r.probioticDone ? '是' : '否', r.gutDone ? '是' : '否',
-            r.astaDone ? '是' : '否', r.q10Done ? '是' : '否',
+            getDayNumber(k), k, isRecordCompleted(r) ? '是' : '草稿', r.enzymeMl ?? '', r.probioticDone ? '是' : (r.probioticStatus === 'skip' ? '未食' : '否'), r.gutDone ? '是' : (r.gutStatus === 'skip' ? '未食' : '否'),
+            r.astaDone ? '是' : (r.astaStatus === 'skip' ? '未食' : '否'), r.q10Done ? '是' : (r.q10Status === 'skip' ? '未食' : '否'),
+            formatYNLabel(v2.dietWarmBreakfast), formatYNLabel(v2.dietCalciumTiming), formatYNLabel(v2.dietLowSaltNoTrigger), formatYNLabel(v2.dietMidMorningMilk),
+            formatAnkleLabel(v2.ankleExercise), formatYNLabel(v2.breathing36),
             r.meals?.breakfast?.note || '', r.meals?.lunch?.note || '', r.meals?.snack?.note || '', r.meals?.dinner?.note || '',
             r.intakePct || '', r.comfort || '', r.stoolCount || '', r.stoolType || '',
-            r.weight || '', r.sbp || '', r.dbp || '', getTotalPhotosForRecord(r), r.notes || ''
+            v2.weightSkipped ? '未量' : (r.weight || ''), v2.bpSkipped ? '未量' : (r.sbp || ''), v2.bpSkipped ? '未量' : (r.dbp || ''), getTotalPhotosForRecord(r), r.notes || ''
           ].map(esc).join(',');
         });
         const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
@@ -970,12 +1485,13 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         showToast('已匯出 CSV 總表');
       });
 
-      // 30天進度與圖表
+      // 進度、週獎章與圖表
       function renderProgress() {
+        renderWeeklyTrophyCabinet();
         renderStarCalendarWall();
-        const keys = Object.keys(records).sort();
+        const keys = Object.keys(records).filter(k => isRecordCompleted(records[k])).sort();
         const totalDays = keys.length;
-        document.getElementById('kpi-days').textContent = `${totalDays} / 30`;
+        document.getElementById('kpi-days').textContent = `${totalDays} 顆⭐`;
 
         const weights = keys.map(k => parseFloat(records[k].weight)).filter(v => !isNaN(v) && v > 0);
         if (weights.length) {
@@ -1088,6 +1604,22 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
       document.getElementById('btn-reward-copy').addEventListener('click', () => {
         document.getElementById('modal-reward').classList.add('hidden');
         document.getElementById('btn-copy-whatsapp').click();
+      });
+      document.getElementById('btn-close-weekly')?.addEventListener('click', () => {
+        document.getElementById('modal-weekly-upgrade').classList.add('hidden');
+      });
+      document.getElementById('btn-weekly-copy')?.addEventListener('click', () => {
+        const doneCount = getCompletedDaysCount();
+        const curLvl = getCurrentLevel(doneCount);
+        const text = curLvl
+          ? `🎉 【Ms Lai 週升級喜訊】已完成第 ${curLvl.lv} 週 7 日打卡（累積 ${doneCount} 顆金星⭐），成功解鎖「${curLvl.icon} ${curLvl.title}」！`
+          : `⭐ Ms Lai 已累積 ${doneCount} 顆金星！`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('已複製週升級喜訊！可貼上 WhatsApp 與 Duncan 分享 🎉')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+        document.getElementById('modal-weekly-upgrade').classList.add('hidden');
       });
 
       function readReminderForm(markOnboarded = false) {
@@ -1239,22 +1771,22 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
       }, 10000);
 
       CLOUD.ready = true;
-      document.addEventListener('input', event => {
-        if (event.target.closest('#modal-reminder')) return;
-        if (event.target.matches('input,textarea,select') && event.target.type !== 'file' && event.target.id !== 'input-date') scheduleCloudSave();
-      });
-      document.addEventListener('click', event => {
-        if (event.target.closest('.enzyme-btn,.intake-btn,.comfort-btn,.stool-count-btn,.stool-type-btn,#toggle-probiotic,#toggle-gut,#toggle-asta,#toggle-q10,#btn-weight-minus,#btn-weight-plus,[id^="grid-"] button')) scheduleCloudSave();
-      });
       window.addEventListener('beforeunload', event => {
         if (cloudRevision !== cloudSavedRevision || CLOUD.photosBusy) { event.preventDefault(); event.returnValue = ''; }
       });
-      window.addEventListener('online', () => { if (cloudRevision !== cloudSavedRevision) saveCurrentDay(true); });
-      document.addEventListener('visibilitychange', () => { if (document.hidden && cloudRevision !== cloudSavedRevision) saveCurrentDay(true); });
+      window.addEventListener('online', () => {
+        if (cloudRevision !== cloudSavedRevision) {
+          const snap = captureCurrentDay();
+          if (validateCompleteForStar(snap).length === 0) saveCurrentDay(true);
+        }
+      });
       document.getElementById('cloud-backup').addEventListener('click', () => CLOUD.backup(captureCurrentDay()));
       document.getElementById('cloud-logout').addEventListener('click', async () => {
         if (CLOUD.photosBusy) return;
-        if (cloudRevision !== cloudSavedRevision && !(await saveCurrentDay(true))) return;
+        const snap = captureCurrentDay();
+        if (cloudRevision !== cloudSavedRevision && validateCompleteForStar(snap).length === 0) {
+          if (!(await saveCurrentDay(true))) return;
+        }
         await CLOUD.logout();
       });
       loadDateToForm(formState.date);

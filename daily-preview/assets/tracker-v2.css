@@ -1,0 +1,256 @@
+/* Ms Lai Tracker v2 — Zero-blame mandatory check-in + Weekly Level-Up Celebration */
+
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+/* Explicit utilities guaranteed regardless of static tailwind.css purge */
+.border-transparent { border-color: transparent; }
+.pointer-events-none { pointer-events: none; }
+.z-10 { z-index: 10; }
+.h-36 { height: 9rem; }
+.pt-1\.5 { padding-top: 0.375rem; }
+.leading-none { line-height: 1; }
+.tracking-wider { letter-spacing: 0.05em; }
+.text-5xl { font-size: 3rem; line-height: 1; }
+.text-amber-200 { color: #fde68a; }
+.text-emerald-800 { color: #065f46; }
+.text-emerald-950 { color: #022c22; }
+.bg-amber-200\/25 { background-color: rgba(253, 230, 138, 0.25); }
+.bg-amber-300\/20 { background-color: rgba(252, 211, 77, 0.2); }
+.bg-amber-50\/90 { background-color: rgba(255, 251, 235, 0.92); }
+.bg-emerald-50\/90 { background-color: rgba(236, 253, 245, 0.92); }
+.bg-teal-50\/90 { background-color: rgba(240, 253, 250, 0.92); }
+.bg-white\/85 { background-color: rgba(255, 255, 255, 0.88); }
+.border-amber-200\/40 { border-color: rgba(253, 230, 138, 0.4); }
+.border-amber-200\/50 { border-color: rgba(253, 230, 138, 0.5); }
+.border-white\/15 { border-color: rgba(255, 255, 255, 0.15); }
+.hover\:bg-amber-200:hover { background-color: #fde68a; }
+.hover\:bg-amber-300\/35:hover { background-color: rgba(252, 211, 77, 0.35); }
+
+#weekly-level-badge {
+  background: linear-gradient(90deg, #f59e0b, #f97316);
+  color: #ffffff;
+}
+
+#btn-weekly-copy {
+  background: linear-gradient(90deg, #059669, #0f766e);
+  color: #ffffff;
+}
+#btn-weekly-copy:hover {
+  background: linear-gradient(90deg, #047857, #115e59);
+}
+
+#weekly-progress-bar-wrap {
+  flex-wrap: wrap;
+}
+#weekly-progress-bar-wrap > div {
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .sm\:grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+
+.choice-done {
+  background: linear-gradient(135deg, #0f766e, #0d9488) !important;
+  color: #ffffff !important;
+  border-color: #0f766e !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.25);
+}
+
+.choice-partial {
+  background: linear-gradient(135deg, #059669, #10b981) !important;
+  color: #ffffff !important;
+  border-color: #059669 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+}
+
+.choice-missed {
+  background: linear-gradient(135deg, #fef3c7, #fde68a) !important;
+  color: #78350f !important;
+  border-color: #f59e0b !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.2);
+}
+
+.field-missing {
+  border-color: #f59e0b !important;
+  background-color: #fffbeb !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+  animation: gentlePulse 1.8s ease-in-out 2;
+}
+
+@keyframes gentlePulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22); }
+  50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.36); }
+}
+
+.warm-note-pill {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  font-weight: 500;
+  animation: fadeSlideIn 0.22s ease-out;
+}
+
+.done-note-pill {
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  color: #065f46;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  font-weight: 500;
+  animation: fadeSlideIn 0.22s ease-out;
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+.quick-chip:hover {
+  background: #e2e8f0;
+}
+.quick-chip.quick-chip-active {
+  background: #fef3c7;
+  color: #78350f;
+  border-color: #f59e0b;
+}
+
+/* ==================== Weekly Level-Up Grand Celebration Modal ==================== */
+.weekly-backdrop {
+  background: radial-gradient(circle at 50% 35%, rgba(15, 118, 110, 0.88), rgba(15, 23, 42, 0.92));
+  backdrop-filter: blur(6px);
+}
+
+.weekly-card {
+  background: linear-gradient(165deg, #fffdf5 0%, #fef9e7 42%, #ecfdf5 100%);
+  border: 2.5px solid #f59e0b;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), 0 0 40px rgba(251, 191, 36, 0.35);
+  animation: weeklyCardPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes weeklyCardPop {
+  0% { opacity: 0; transform: scale(0.84) translateY(24px); }
+  70% { opacity: 1; transform: scale(1.02) translateY(-4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.weekly-halo {
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border-radius: 9999px;
+  background: conic-gradient(
+    from 0deg,
+    rgba(251, 191, 36, 0.05),
+    rgba(251, 191, 36, 0.42),
+    rgba(16, 185, 129, 0.2),
+    rgba(251, 191, 36, 0.42),
+    rgba(251, 191, 36, 0.05)
+  );
+  animation: spinSlow 10s linear infinite;
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.weekly-crest-badge {
+  position: relative;
+  z-index: 2;
+  width: 112px;
+  height: 112px;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, #fef08a 0%, #f59e0b 52%, #d97706 100%);
+  border: 4px solid #ffffff;
+  box-shadow: 0 10px 26px rgba(217, 119, 6, 0.45), inset 0 2px 6px rgba(255, 255, 255, 0.8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: crestPop 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes crestPop {
+  0% { transform: scale(0.25) rotate(-18deg); opacity: 0; }
+  65% { transform: scale(1.12) rotate(5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.weekly-star-pip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  border: 1.5px solid #f59e0b;
+  font-size: 1.05rem;
+  opacity: 0;
+  transform: scale(0.3);
+  animation: weekStarPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes weekStarPop {
+  0% { opacity: 0; transform: scale(0.3) rotate(-25deg); }
+  70% { opacity: 1; transform: scale(1.22) rotate(8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  pointer-events: none;
+  border-radius: 3px;
+  opacity: 0.95;
+  animation: confettiFall var(--dur, 2.4s) ease-out var(--delay, 0s) forwards;
+}
+
+@keyframes confettiFall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  80% { opacity: 0.95; }
+  100% { transform: translate(var(--cx, 20px), var(--cy, 360px)) rotate(var(--crot, 540deg)); opacity: 0; }
+}
+
+.trophy-card-unlocked {
+  background: linear-gradient(145deg, #fffbeb, #fef3c7);
+  border: 1.5px solid #f59e0b;
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.16);
+  cursor: pointer;
+}
+.trophy-card-unlocked:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(245, 158, 11, 0.26);
+}
+.trophy-card-locked {
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  opacity: 0.72;
+}

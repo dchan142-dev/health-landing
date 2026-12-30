@@ -50,6 +50,7 @@ html, body {
 }
 
 @media (min-width: 640px) {
+  .sm\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .sm\:grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
 

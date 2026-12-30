@@ -10,16 +10,24 @@ export function validateDaily(value, {maxPhotos=8}={}) {
   if (value.original !== undefined) {
     const m=value.original;
     if (!m || typeof m !== 'object' || Array.isArray(m) || Object.keys(m).some(k=>!['enzymeMl','intakePct','reminder','stoolCountLabel','v2'].includes(k))) return false;
-    if (m.enzymeMl!==null && ![0,10,20,30].includes(m.enzymeMl)) return false;
+    if (m.enzymeMl!==null && ![0,10,15,20,30].includes(m.enzymeMl)) return false;
     if (m.intakePct!==null && (!Number.isInteger(m.intakePct)||m.intakePct<0||m.intakePct>100)) return false;
     if(m.stoolCountLabel!==undefined && !['','0次','1次','2次','3次或以上'].includes(m.stoolCountLabel))return false;
     if(m.v2!==undefined){
       const v2=m.v2;
-      const v2Keys=['completed','dietWarmBreakfast','dietCalciumTiming','dietLowSaltNoTrigger','dietMidMorningMilk','ankleExercise','breathing36','weightSkipped','bpSkipped'];
+      const v2Text500=['dailyShare','mealFeeling','bedtimeBreathing'];
+      const v2Text300=['noteEnzyme','noteProbiotic','noteGut','noteAsta','noteQ10','ankleNote','gratitude1','gratitude2','gratitude3','weightNote','edemaNote','nocturiaNote','stoolNote','bpNote'];
+      const v2Text100=['snackTime'];
+      const v2Keys=['completed','dietWarmBreakfast','dietCalciumTiming','dietLowSaltNoTrigger','dietMidMorningMilk','ankleExercise','breathing36','edema','nocturia','weightSkipped','bpSkipped',...v2Text500,...v2Text300,...v2Text100];
       if(!v2||typeof v2!=='object'||Array.isArray(v2)||Object.keys(v2).some(k=>!v2Keys.includes(k)))return false;
       for(const k of ['completed','weightSkipped','bpSkipped'])if(v2[k]!==undefined&&typeof v2[k]!=='boolean')return false;
       for(const k of ['dietWarmBreakfast','dietCalciumTiming','dietLowSaltNoTrigger','dietMidMorningMilk','breathing36'])if(v2[k]!==undefined&&!['','done','missed'].includes(v2[k]))return false;
       if(v2.ankleExercise!==undefined&&!['','full','partial','rest'].includes(v2.ankleExercise))return false;
+      for(const k of v2Text500)if(v2[k]!==undefined&&(typeof v2[k]!=='string'||v2[k].length>500||/[<>]/.test(v2[k])))return false;
+      for(const k of v2Text300)if(v2[k]!==undefined&&(typeof v2[k]!=='string'||v2[k].length>300||/[<>]/.test(v2[k])))return false;
+      for(const k of v2Text100)if(v2[k]!==undefined&&(typeof v2[k]!=='string'||v2[k].length>100||/[<>]/.test(v2[k])))return false;
+      if(v2.edema!==undefined&&!['','none','mild','moderate','unchecked'].includes(v2.edema))return false;
+      if(v2.nocturia!==undefined&&!['','0','1','2','3+'].includes(v2.nocturia))return false;
     }
     const r=m.reminder;
     if (!r || typeof r!=='object' || Array.isArray(r) || JSON.stringify(r).length>2048 || Object.keys(r).some(k=>!['morning','evening','phoneEnabled','phone','emailEnabled','email','tasksEnabled','onboarded'].includes(k))) return false;

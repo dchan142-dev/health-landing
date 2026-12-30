@@ -38,14 +38,14 @@ test('preview interactions persist separately and keep customer actual records i
  assert.equal((await req('/tracker/preview-days/2026-11-23',other)).status,403);
 });
 
-test('v2 diet reminders, ankle exercise, zero-blank flags and extended dates persist and validate strictly',async()=>{
+test('v2 diet reminders, ankle exercise, edema/nocturia checks, zero-blank flags and extended dates persist and validate strictly',async()=>{
  const c=content();
  c.weight='41.2';c.sbp='108';c.dbp='58';c.stoolCount='2';c.stoolType='成形順暢';c.comfort='舒服';c.intake='90%';c.notes='今日精神幾好';
  c.products={enzyme:'done',gut:'done',probiotic:'done',q10:'skip',astaxanthin:'done'};
  c.original={
-  enzymeMl:10,intakePct:90,stoolCountLabel:'2次',
+  enzymeMl:15,intakePct:90,stoolCountLabel:'2次',
   reminder:{morning:'08:00',evening:'20:30',onboarded:true,phoneEnabled:false,emailEnabled:false,tasksEnabled:true,phone:'',email:''},
-  v2:{completed:true,dietWarmBreakfast:'done',dietCalciumTiming:'done',dietLowSaltNoTrigger:'missed',dietMidMorningMilk:'done',ankleExercise:'full',breathing36:'done',weightSkipped:false,bpSkipped:false}
+  v2:{completed:true,dietWarmBreakfast:'done',dietCalciumTiming:'done',dietLowSaltNoTrigger:'missed',dietMidMorningMilk:'done',ankleExercise:'full',breathing36:'done',dailyShare:'早餐8點食熟蛋多士，下午3點飲羊奶，食完舒服',snackTime:'下午3:30',mealFeeling:'今日食完舒服，晚餐魚幾開胃',noteEnzyme:'午10晚5配溫水，無咳舒服',noteProbiotic:'晚飯後食，腸胃穩陣',noteGut:'下午食1包',noteAsta:'早餐後食',noteQ10:'午餐後食，今日行路輕鬆啲',ankleNote:'睇電視做咗20下，雙腳微暖',bedtimeBreathing:'昨晚睡前慢呼吸5分鐘，胸口鬆咗好快瞓',gratitude1:'今日有陽光好舒服',gratitude2:'食到好味嘅清蒸魚',gratitude3:'朋友傳短訊問候',weightNote:'朝早如廁後量，平穩',edemaNote:'撳腳踝無凹印',nocturiaNote:'半夜起身1次，好快瞓返',stoolNote:'成形順暢無肚痛',bpNote:'朝早度完無頭暈',edema:'mild',nocturia:'2',weightSkipped:false,bpSkipped:false}
  };
  const save=await req('/tracker/days/2026-12-16',owner,'PUT',{accountId:owner.id,version:0,content:c});
  assert.equal(save.status,200,await save.clone().text());
@@ -53,5 +53,10 @@ test('v2 diet reminders, ankle exercise, zero-blank flags and extended dates per
  const save2027=await req('/tracker/days/2027-01-14',owner,'PUT',{accountId:owner.id,version:0,content:c});
  assert.equal(save2027.status,200,await save2027.clone().text());
  const bad=structuredClone(c);bad.original.v2.ankleExercise='invalid';assert.equal(validateDaily(bad),false);
+ const badShare=structuredClone(c);badShare.original.v2.dailyShare='<script>';assert.equal(validateDaily(badShare),false);
+ const badGrat=structuredClone(c);badGrat.original.v2.gratitude1='<b>hi</b>';assert.equal(validateDaily(badGrat),false);
+ const badSnackTime=structuredClone(c);badSnackTime.original.v2.snackTime='x'.repeat(101);assert.equal(validateDaily(badSnackTime),false);
+ const badEdema=structuredClone(c);badEdema.original.v2.edema='severe';assert.equal(validateDaily(badEdema),false);
+ const badNocturia=structuredClone(c);badNocturia.original.v2.nocturia='99';assert.equal(validateDaily(badNocturia),false);
  const badExtra=structuredClone(c);badExtra.original.v2.extra='nope';assert.equal(validateDaily(badExtra),false);
 });

@@ -10,34 +10,46 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
       const MEALS = [
         { key: 'breakfast', label: '🌅 早餐' },
         { key: 'lunch', label: '☀️ 午餐' },
-        { key: 'snack', label: '🥛 10:30 營養奶／加餐' },
+        { key: 'snack', label: '🍵 加餐／小點' },
         { key: 'dinner', label: '🌙 晚餐' }
+      ];
+      const V2_TEXT_BINDINGS = [
+        ['input-snack-time', 'snackTime'],
+        ['input-meal-feeling', 'mealFeeling'],
+        ['input-note-enzyme', 'noteEnzyme'],
+        ['input-note-probiotic', 'noteProbiotic'],
+        ['input-note-gut', 'noteGut'],
+        ['input-note-asta', 'noteAsta'],
+        ['input-note-q10', 'noteQ10'],
+        ['input-ankle-note', 'ankleNote'],
+        ['input-bedtime-breathing', 'bedtimeBreathing'],
+        ['input-gratitude-1', 'gratitude1'],
+        ['input-gratitude-2', 'gratitude2'],
+        ['input-gratitude-3', 'gratitude3'],
+        ['input-daily-share', 'dailyShare'],
+        ['input-weight-note', 'weightNote'],
+        ['input-edema-note', 'edemaNote'],
+        ['input-nocturia-note', 'nocturiaNote'],
+        ['input-stool-note', 'stoolNote'],
+        ['input-bp-note', 'bpNote']
       ];
       const WEEKLY_LEVELS = [
         { lv: 1, stars: 7,  icon: '🌱', title: '暖胃起步星章',     msg: '好叻呀 Ms Lai！完成第一個 7 天打卡！你已經幫腸胃同生活建立咗一份好安穩嘅節奏，身體正慢慢儲返元氣！' },
         { lv: 2, stars: 14, icon: '🌿', title: '穩健長肉星章',     msg: '太出色啦！已經集齊 14 顆金星！兩星期嘅細心堅持好唔簡單，腸胃同體力都喺度一步步變穩陣！' },
         { lv: 3, stars: 21, icon: '🌸', title: '元氣綻放星章',     msg: '21 顆金星到手！三個星期從無偷懶，呢份自律同錫自己嘅心意真係好值得為自己大力拍掌！' },
-        { lv: 4, stars: 28, icon: '👑', title: '30 天同行金冠',    msg: '嘩！28 顆金星・正式榮升金冠等級！熟食暖胃、減湯換奶、坐姿勾腳一路做到咁好，力氣同好氣色正慢慢返緊嚟！' },
+        { lv: 4, stars: 28, icon: '👑', title: '30 天同行金冠',    msg: '嘩！28 顆金星・正式榮升金冠等級！一路咁用心分享每餐同照顧自己，腸胃、力氣同好氣色正慢慢返緊嚟！' },
         { lv: 5, stars: 35, icon: '💎', title: '黃金活力勳章',     msg: '35 顆金星閃閃發光！五個星期嘅穩步堅持，已經將好習慣變成你身體最自然嘅保護盾！' },
         { lv: 6, stars: 42, icon: '🏆', title: '守護心胃大師章',   msg: '42 顆金星超凡紀錄！你用行動證明慢慢行一樣可以行得好遠、好穩，真心好欣賞你！' },
         { lv: 7, stars: 49, icon: '🌟', title: '健康奇蹟滿星殿堂', msg: '49 顆金星大滿貫！七個星期滿滿用心照顧自己，你已經為身體累積咗非常紮實嘅健康底氣！' }
       ];
       const V2_FEEDBACK = {
         dietWarmBreakfast: {
-          done: '✅ 好叻！全熟暖胃早餐最護腸胃，亦完全配合胃藥安全指引！',
-          missed: '💛 唔緊要呀！誠實記低已經好好，聽朝記住將生菜蕃茄滾水灼熟就最錫胃啦。'
+          done: '✅ 好叻！暖胃熟食早餐最錫腸胃，安心又舒服！',
+          missed: '💛 多謝你照實記低！唔使有壓力，輕鬆揀自己食得落嘅暖食就最啱。'
         },
         dietCalciumTiming: {
-          done: '✅ 做得超好！鈣片同奶類搬開時間，朝早抗生素吸收滿分！',
-          missed: '💛 唔使自責！慢慢調整最輕鬆，記得鈣片放午餐、奶類放 10:30 就最夾。'
-        },
-        dietLowSaltNoTrigger: {
-          done: '✅ 非常抵讚！清淡少鹽唔飲濃湯，雙腳唔會儲水、腸胃零腹脹！',
-          missed: '💛 偶爾食咗或者出街聚餐完全唔緊要！下餐煮返清淡免湯平衡就掂。'
-        },
-        dietMidMorningMilk: {
-          done: '✅ 滿分養肉節奏！分餐補齊軟蛋白，幫白蛋白同力氣慢慢升上嚟！',
-          missed: '💛 有記低已經好棒！聽日試下 10:30 飲杯溫熱營養奶，或者正餐頭 5 分鐘先食兩啖魚／蛋。'
+          done: '✅ 做得好好！鈣片同奶類避開朝早隻藥，吸收最安心！',
+          missed: '💛 多謝你主動記低！完全唔使自責，得閒想飲奶可以試下搬去下午茶就自然隔開咗。'
         },
         ankleExercise: {
           full: '✅ 超出色！坐姿勾腳尖做齊 2–3 組，幫雙腳回暖消腫又慢慢長腿力！',
@@ -45,8 +57,20 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           rest: '💛 今日畀雙腳唞下都係照顧自己！聽日睇電視坐穩順手勾幾下腳尖就得。'
         },
         breathing36: {
-          done: '✅ 好溫柔嘅照顧！3–6 慢吐氣幫胸口放鬆、開胃又助身體自然消炎！',
+          done: '✅ 好溫柔嘅照顧！3–6 慢吐氣幫胸口放鬆又助好瞓！',
           missed: '💛 唔緊要呀！而家順手鼻輕吸 3 秒、嘟嘴慢吐 6 秒做兩次都已經好舒服。'
+        },
+        edema: {
+          none: '✅ 太好啦！雙腳無腫無凹印，身體水分平衡好穩陣！',
+          mild: '🌱 記低少少腫好有用！今日食得清淡少湯、坐穩做幾下勾腳尖，並對照埋血壓同體重。',
+          moderate: '💛 多謝你即時記低明顯腳腫！請留意體重有否急升、血壓及呼吸狀況，必要時聯絡 Duncan／醫護。',
+          unchecked: '💛 唔緊要呀！陣間坐低換衫或者浸腳嗰陣順手輕按腳踝睇一睇就得。'
+        },
+        nocturia: {
+          '0': '✅ 一覺瞓到天光，夜間排水同睡眠都好平穩！',
+          '1': '✅ 夜尿 1 次屬平穩範圍，有記錄就幫到我哋對照體重同血壓！',
+          '2': '🌱 記低 2 次好清晰！幫手對照昨日飲水／湯水時間同血壓走勢。',
+          '3+': '💛 辛苦你夜晚起身幾次啦！呢個記錄好重要，可以同血壓、體重一齊對照搵出原因。'
         }
       };
 
@@ -201,6 +225,26 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           dietMidMorningMilk: '',
           ankleExercise: '',
           breathing36: '',
+          dailyShare: '',
+          snackTime: '',
+          mealFeeling: '',
+          noteEnzyme: '',
+          noteProbiotic: '',
+          noteGut: '',
+          noteAsta: '',
+          noteQ10: '',
+          ankleNote: '',
+          bedtimeBreathing: '',
+          gratitude1: '',
+          gratitude2: '',
+          gratitude3: '',
+          weightNote: '',
+          edemaNote: '',
+          nocturiaNote: '',
+          stoolNote: '',
+          bpNote: '',
+          edema: '',
+          nocturia: '',
           weightSkipped: false,
           bpSkipped: false
         };
@@ -331,8 +375,8 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         const phaseBanner = document.getElementById('phase-banner');
         const enzymeHint = document.getElementById('enzyme-target-hint');
         if (formState.date >= V2_START_DATE) {
-          phaseBanner.textContent = '12/16 新階段重點：早餐全熟暖胃、Cal+D3 鈣片搬午餐、奶類搬 10:30、減鹽減湯換營養奶、每日坐姿勾腳尖；酵素續維持 10 mL（配溫水）！';
-          enzymeHint.textContent = '12/16 共識：維持 10 mL 配溫水隨餐／餐前小口飲（連續零咳嗽好安心）';
+          phaseBanner.innerHTML = '12/30 新共識：日本果蔬綜合酵素微調至 <strong>15 mL／日</strong>（配溫水，目標 30 mL）；<strong>不勉強加餐</strong>（有食先自填時間與內容）；每晚加做<strong>睡前深呼吸＋三件小事感恩記錄</strong>。每一題都留咗空位畀你寫真實感受，完成後按底部「保存」即可 💛';
+          enzymeHint.textContent = '12/30 共識上調至 15 mL/日（配微溫水小口飲），漸進朝 30 mL 目標滋養腸道生態與心腸軸';
         } else if (dayNum <= 14) {
           phaseBanner.textContent = '基礎期（11/23–12/06）：酵素 10 mL／日，其餘四品按正常份量服用，每餐拍照記錄。';
           enzymeHint.textContent = '基礎期紀錄：10 mL（配溫水計入限水）';
@@ -373,25 +417,28 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         } else {
           badge.textContent = `已飲 ${formState.enzymeMl} mL`;
           badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 shrink-0';
-          enzFb.textContent = `✅ 好叻！已飲 ${formState.enzymeMl} mL 酵素，幫腸胃暖暖地助消化！`;
+          enzFb.textContent = `✅ 好叻！已飲 ${formState.enzymeMl} mL 日本果蔬綜合酵素，持續滋養腸道微生態與心腸軸！`;
           enzFb.className = 'done-note-pill';
         }
 
-        // 其餘四品（明確二選一：已服用 vs 今日未食）
-        setProductChoice('probiotic', formState.probioticStatus, '✓ 已食 1 包', '三效益生菌');
-        setProductChoice('gut', formState.gutStatus, '✓ 已食 1 包', '腸快適');
-        setProductChoice('asta', formState.astaStatus, '✓ 已服用', '蝦青素');
-        setProductChoice('q10', formState.q10Status, '✓ 已服用', 'Q10');
+        // 其餘四品（無打勾符號，配各自備註與感受空位）
+        setProductChoice('probiotic', formState.probioticStatus, '今日已食 1 包', '三效益生菌');
+        setProductChoice('gut', formState.gutStatus, '今日已食 1 包', '腸快適');
+        setProductChoice('asta', formState.astaStatus, '今日已服用', '蝦青素');
+        setProductChoice('q10', formState.q10Status, '今日已服用', 'Q10');
         updateFluidHint();
 
-        // 新項目：飲食提醒＋坐姿勾腳運動＋3-6呼吸
+        // 新項目：飲食提醒＋坐姿勾腳運動＋3-6呼吸＋水腫與夜尿
         document.querySelectorAll('.v2-btn').forEach(btn => {
           const k = btn.dataset.v2Key;
           const v = btn.dataset.v2Val;
           const cur = formState.v2[k] || '';
-          btn.classList.toggle('choice-done', cur === v && (v === 'done' || v === 'full'));
-          btn.classList.toggle('choice-partial', cur === v && v === 'partial');
-          btn.classList.toggle('choice-missed', cur === v && (v === 'missed' || v === 'rest'));
+          const isDone = v === 'done' || v === 'full' || (k === 'edema' && v === 'none') || (k === 'nocturia' && (v === '0' || v === '1'));
+          const isPartial = v === 'partial' || (k === 'edema' && v === 'mild') || (k === 'nocturia' && v === '2');
+          const isMissed = v === 'missed' || v === 'rest' || (k === 'edema' && (v === 'moderate' || v === 'unchecked')) || (k === 'nocturia' && v === '3+');
+          btn.classList.toggle('choice-done', cur === v && isDone);
+          btn.classList.toggle('choice-partial', cur === v && isPartial);
+          btn.classList.toggle('choice-missed', cur === v && isMissed);
         });
         Object.keys(V2_FEEDBACK).forEach(k => {
           const fbEl = document.getElementById(`feedback-${k}`);
@@ -402,7 +449,8 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
             fbEl.textContent = '';
           } else {
             fbEl.textContent = V2_FEEDBACK[k][val] || '';
-            fbEl.className = (val === 'missed' || val === 'rest') ? 'warm-note-pill' : 'done-note-pill';
+            const isWarm = val === 'missed' || val === 'rest' || val === 'moderate' || val === 'unchecked' || val === '3+';
+            fbEl.className = isWarm ? 'warm-note-pill' : 'done-note-pill';
           }
         });
 
@@ -451,6 +499,12 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         });
         document.querySelectorAll('.stool-type-btn').forEach(btn => {
           btn.classList.toggle('choice-selected', btn.dataset.stoolType === formState.stoolType);
+        });
+
+        // 全部短文字備註與身體感受欄
+        V2_TEXT_BINDINGS.forEach(([id, key]) => {
+          const el = document.getElementById(id);
+          if (el) el.value = formState.v2[key] || '';
         });
 
         // 備註
@@ -502,8 +556,11 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
 
       function checkBpWarning() {
         const sbp = parseFloat(document.getElementById('input-sbp').value);
+        const dbp = parseFloat(document.getElementById('input-dbp').value);
         const warn = document.getElementById('bp-warning');
-        if (!isNaN(sbp) && sbp > 0 && sbp <= 95) {
+        const lowSbp = !isNaN(sbp) && sbp > 0 && sbp <= 95;
+        const lowDbp = !isNaN(dbp) && dbp > 0 && dbp < 45;
+        if (lowSbp || lowDbp) {
           warn.classList.remove('hidden');
         } else {
           warn.classList.add('hidden');
@@ -749,6 +806,7 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         formState.dbp = e.target.value;
         if (e.target.value.trim()) formState.v2.bpSkipped = false;
         markCloudDirty();
+        checkBpWarning();
         updateTopProgressUI();
       });
 
@@ -785,19 +843,20 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           renderFormUI(getDayNumber(formState.date));
         });
       });
+      V2_TEXT_BINDINGS.forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', (e) => {
+          if (!formState.v2) formState.v2 = createEmptyV2();
+          formState.v2[key] = e.target.value;
+          markCloudDirty();
+          updateTopProgressUI();
+        });
+      });
       document.getElementById('input-notes').addEventListener('input', (e) => {
         formState.notes = e.target.value;
         markCloudDirty();
         updateTopProgressUI();
-      });
-      document.querySelectorAll('[data-note-chip]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          formState.notes = btn.dataset.noteChip;
-          document.getElementById('input-notes').value = formState.notes;
-          playTapChime();
-          markCloudDirty();
-          updateTopProgressUI();
-        });
       });
 
       document.getElementById('btn-open-trophies').addEventListener('click', () => {
@@ -856,37 +915,48 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         return pool[(dayNum + doneCount) % pool.length];
       }
 
+      const TOTAL_REQUIRED_ITEMS = 32;
       function validateCompleteForStar(state) {
         const v2 = state.v2 || createEmptyV2();
         const missing = [];
-        const mealNames = { breakfast: '🌅 早餐', lunch: '☀️ 午餐', snack: '🥛 10:30 營養奶／加餐', dinner: '🌙 晚餐' };
+        const mealNames = { breakfast: '🌅 早餐', lunch: '☀️ 午餐', snack: '🍵 加餐飲食紀錄（無加餐寫「無」即可）', dinner: '🌙 晚餐' };
         for (const m of MEALS) {
           const info = state.meals?.[m.key] || { note: '', photos: [] };
           const hasNote = Boolean((info.note || '').trim());
           const hasPhoto = Boolean(info.photos && info.photos.length > 0);
           if (!hasNote && !hasPhoto) missing.push({ label: mealNames[m.key], selector: `[data-meal-card="${m.key}"]` });
         }
+        if (!String(v2.snackTime || '').trim()) missing.push({ label: '⏰ 加餐時間（無加餐寫「無」即可）', selector: '[data-meal-card="snack"]' });
         if (state.intakePct === null || state.intakePct === undefined) missing.push({ label: '🍽️ 今日整體食量', selector: '#field-intake' });
         if (!state.comfort) missing.push({ label: '🫧 餐後腸胃感受', selector: '#field-comfort' });
-        if (state.enzymeMl === null || state.enzymeMl === undefined) missing.push({ label: '① 酵素', selector: '#field-enzyme' });
+        if (String(v2.mealFeeling || '').trim().length < 2) missing.push({ label: '📝 胃口與餐後感受備註', selector: '#field-comfort' });
+        if (state.enzymeMl === null || state.enzymeMl === undefined) missing.push({ label: '① 日本果蔬綜合酵素份量', selector: '#field-enzyme' });
+        if (String(v2.noteEnzyme || '').trim().length < 2) missing.push({ label: '① 酵素 15 mL 備註與身體感受', selector: '#field-enzyme' });
         if (!state.probioticStatus) missing.push({ label: '② 三效益生菌', selector: '#card-probiotic' });
         if (!state.gutStatus) missing.push({ label: '③ 腸快適', selector: '#card-gut' });
         if (!state.astaStatus) missing.push({ label: '④ 蝦青素', selector: '#card-asta' });
         if (!state.q10Status) missing.push({ label: '⑤ Q10', selector: '#card-q10' });
-        if (!v2.dietWarmBreakfast) missing.push({ label: '🍳 早餐全熟暖胃', selector: '#card-v2-dietWarmBreakfast' });
-        if (!v2.dietCalciumTiming) missing.push({ label: '⏰ 鈣片搬午餐・奶搬 10:30', selector: '#card-v2-dietCalciumTiming' });
-        if (!v2.dietLowSaltNoTrigger) missing.push({ label: '🥣 減鹽減湯・避雷飲食', selector: '#card-v2-dietLowSaltNoTrigger' });
-        if (!v2.dietMidMorningMilk) missing.push({ label: '🥛 10:30 營養奶／先食魚蛋', selector: '#card-v2-dietMidMorningMilk' });
         if (!v2.ankleExercise) missing.push({ label: '🦶 坐姿勾腳尖運動', selector: '#card-v2-ankleExercise' });
-        if (!v2.breathing36) missing.push({ label: '🌬️ 3–6 慢吐氣呼吸', selector: '#card-v2-breathing36' });
+        if (String(v2.ankleNote || '').trim().length < 2) missing.push({ label: '🦶 坐姿勾腳尖雙腳感受備註', selector: '#card-v2-ankleExercise' });
+        if (String(v2.bedtimeBreathing || '').trim().length < 2) missing.push({ label: '🌬️ 睡前深呼吸練習紀錄', selector: '#card-v2-bedtimeBreathing' });
+        if (String(v2.gratitude1 || '').trim().length < 2) missing.push({ label: '✨ 感恩小事第 1 件', selector: '#card-v2-gratitude' });
+        if (String(v2.gratitude2 || '').trim().length < 2) missing.push({ label: '✨ 感恩小事第 2 件', selector: '#card-v2-gratitude' });
+        if (String(v2.gratitude3 || '').trim().length < 2) missing.push({ label: '✨ 感恩小事第 3 件', selector: '#card-v2-gratitude' });
+        if (String(v2.dailyShare || '').trim().length < 2) missing.push({ label: '📝 用藥時間與飲食配合小記', selector: '#card-v2-dailyShare' });
         const hasWeight = Boolean(String(state.weight || '').trim());
         if (!hasWeight && !v2.weightSkipped) missing.push({ label: '⚖️ 晨起體重', selector: '#field-weight' });
+        if (!v2.edema) missing.push({ label: '🦶 下肢水腫檢查', selector: '#field-edema' });
+        if (String(v2.edemaNote || '').trim().length < 2) missing.push({ label: '🦶 下肢水腫雙腳感受備註', selector: '#field-edema' });
+        if (!v2.nocturia) missing.push({ label: '🌙 昨晚夜尿次數', selector: '#field-nocturia' });
+        if (String(v2.nocturiaNote || '').trim().length < 2) missing.push({ label: '🌙 昨晚夜尿與睡眠感受備註', selector: '#field-nocturia' });
         if (!state.stoolCount) missing.push({ label: '🚽 排便次數', selector: '#field-stool-count' });
         if (!state.stoolType) missing.push({ label: '🚽 排便狀態', selector: '#field-stool-type' });
+        if (String(v2.stoolNote || '').trim().length < 2) missing.push({ label: '🚽 排便與腹部感受備註', selector: '#field-stool-type' });
         const hasSbp = Boolean(String(state.sbp || '').trim());
         const hasDbp = Boolean(String(state.dbp || '').trim());
         if (!(hasSbp && hasDbp) && !v2.bpSkipped) missing.push({ label: '💓 血壓（上壓及下壓）', selector: '#field-bp' });
-        if (!String(state.notes || '').trim()) missing.push({ label: '📝 今日狀態備註', selector: '#field-notes' });
+        if (String(v2.bpNote || '').trim().length < 2) missing.push({ label: '💓 血壓量度與身體感受備註', selector: '#field-bp' });
+        if (String(state.notes || '').trim().length < 2) missing.push({ label: '💬 今日整體身體感受與給 Duncan 的話', selector: '#field-notes' });
         return missing;
       }
 
@@ -902,7 +972,7 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         const box = document.getElementById('missing-fields-box');
         const title = document.getElementById('missing-fields-title');
         const pills = document.getElementById('missing-fields-pills');
-        title.textContent = `💛 仲差 ${missing.length} 項未點選就拎到今日顆金星⭐啦！`;
+        title.textContent = `💛 保存前溫馨提醒：仲有 ${missing.length} 處留空未填好，補寫後再按「保存」即可領金星⭐！`;
         pills.innerHTML = '';
         missing.forEach((item, idx) => {
           const targetEl = document.querySelector(item.selector);
@@ -923,7 +993,7 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
 
       function computeTodayCompletion() {
         const snapshot = captureCurrentDay();
-        const total = 22;
+        const total = TOTAL_REQUIRED_ITEMS;
         const missing = validateCompleteForStar(snapshot);
         const pts = Math.max(0, total - missing.length);
         return { pts, total, missingCount: missing.length, pct: Math.round((pts / total) * 100) };
@@ -982,11 +1052,11 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         const topEnc = document.getElementById('top-encouragement');
         if (todayComp.missingCount === 0) {
           clearMissingHighlights();
-          cheerTitle.textContent = '好叻呀 Ms Lai！今日 22 項全部填齊啦 🎉';
-          topEnc.textContent = '快啲按下面「⭐ 完成今日打卡・領取金星」，把今日份用心同金星穩穩收好！';
+          cheerTitle.textContent = '好叻呀 Ms Lai！今日全部項目寫齊啦 🎉';
+          topEnc.textContent = '記得按底部「💾 保存今日紀錄・領取金星 ⭐」，把今日份真實記錄穩穩保存好！';
         } else if (todayComp.pts > 0) {
-          cheerTitle.textContent = `做得好好！今日已填咗 ${todayComp.pct}%（仲差 ${todayComp.missingCount} 項）`;
-          topEnc.textContent = '未做到嘅項目都可以安心按「今日未做到／未量」，絕不責備，填齊 22 項即刻送你今日顆金星⭐！';
+          cheerTitle.textContent = `做得好好！今日已記咗 ${todayComp.pct}%（仲有 ${todayComp.missingCount} 處未填）`;
+          topEnc.textContent = '每一題都可以用自己說話寫備註與感受，不勉強加餐；全部寫好記得按底部「保存」領取金星⭐！';
         } else if (doneCount === 0) {
           cheerTitle.textContent = 'Ms Lai，歡迎開啟每日養身打卡！';
           topEnc.textContent = '每一項只需輕按一下，未做都可以揀「今日未做到」，全部填好按儲存就會點亮金星⭐，滿 7 日更有華麗升級畫面！';
@@ -1188,13 +1258,17 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         formState.notes = document.getElementById('input-notes').value.trim();
         MEALS.forEach(m => { formState.meals[m.key].note = document.getElementById(`note-${m.key}`).value.trim(); });
         if (!formState.v2) formState.v2 = createEmptyV2();
+        V2_TEXT_BINDINGS.forEach(([id, key]) => {
+          const el = document.getElementById(id);
+          if (el) formState.v2[key] = el.value.trim();
+        });
         return JSON.parse(JSON.stringify(formState));
       }
       let cloudTimer = null;
       let cloudRevision = 0;
       let cloudSavedRevision = 0;
       let cloudPending = null;
-      function markCloudDirty() { cloudRevision++; CLOUD.status('有新內容，填齊 22 項按底部按鈕即可領金星⭐'); }
+      function markCloudDirty() { cloudRevision++; CLOUD.status('有新內容尚未保存 · 完成後請按底部「💾 保存今日紀錄」'); }
       function scheduleCloudSave() {
         // 僅於提醒設定更新時同步雲端；未填齊的每日紀錄絕不自動偷存領星
         if (!CLOUD.ready || CLOUD.loading) return;
@@ -1293,6 +1367,20 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         if (val === 'missed') return '今日未做到';
         return '未填';
       }
+      function formatEdemaLabel(val) {
+        if (val === 'none') return '無腫';
+        if (val === 'mild') return '少少腫';
+        if (val === 'moderate') return '明顯腫';
+        if (val === 'unchecked') return '未檢查';
+        return '未填';
+      }
+      function formatNocturiaLabel(val) {
+        if (val === '0') return '0次';
+        if (val === '1') return '1次';
+        if (val === '2') return '2次';
+        if (val === '3+') return '3次或以上';
+        return '未填';
+      }
 
       document.getElementById('btn-copy-whatsapp').addEventListener('click', () => {
         const d = captureCurrentDay();
@@ -1300,24 +1388,37 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
         const mealLines = MEALS.map(m => {
           const info = d.meals[m.key];
           const pCount = (info.photos || []).length;
-          if (!info.note && pCount === 0) return null;
-          return `  ${m.label}：${info.note || '已拍照'}${pCount ? `（${pCount}張相）` : ''}`;
+          if (!info.note && pCount === 0 && !(m.key === 'snack' && d.v2?.snackTime)) return null;
+          const timePrefix = m.key === 'snack' && d.v2?.snackTime ? `[${d.v2.snackTime}] ` : '';
+          return `  ${m.label}：${timePrefix}${info.note || '已拍照'}${pCount ? `（${pCount}張相）` : ''}`;
         }).filter(Boolean);
 
         const v2 = d.v2 || createEmptyV2();
         const bpText = v2.bpSkipped ? '今日未量' : (d.sbp || d.dbp ? `${d.sbp || '--'}/${d.dbp || '--'} mmHg` : '未量');
         const wtText = v2.weightSkipped ? '今日未量' : (d.weight ? d.weight + ' kg' : '未量');
-        const prodSym = st => st === 'done' ? '✓' : st === 'skip' ? '未食' : '未選';
+        const prodSym = st => st === 'done' ? '已服' : st === 'skip' ? '未服' : '未選';
+        const prodNotes = [
+          v2.noteEnzyme ? `酵素:${v2.noteEnzyme}` : '',
+          v2.noteProbiotic ? `益生菌:${v2.noteProbiotic}` : '',
+          v2.noteGut ? `腸快適:${v2.noteGut}` : '',
+          v2.noteAsta ? `蝦青素:${v2.noteAsta}` : '',
+          v2.noteQ10 ? `Q10:${v2.noteQ10}` : ''
+        ].filter(Boolean).join('；');
+        const gratList = [v2.gratitude1, v2.gratitude2, v2.gratitude3].filter(Boolean).map((g, i) => `${i + 1}.${g}`).join('｜');
         const lines = [
           `【Ms Lai 每日膳食與養身紀錄｜${d.date}（第${dayNum}日）】`,
-          `• 五品：酵素 ${d.enzymeMl === null ? '未選' : d.enzymeMl + 'mL'}｜益生菌${prodSym(d.probioticStatus)}｜腸快適${prodSym(d.gutStatus)}｜蝦青素${prodSym(d.astaStatus)}｜Q10${prodSym(d.q10Status)}`,
-          `• 飲食提醒：熟食早餐(${formatYNLabel(v2.dietWarmBreakfast)})｜鈣奶隔離(${formatYNLabel(v2.dietCalciumTiming)})｜減鹽避雷(${formatYNLabel(v2.dietLowSaltNoTrigger)})｜10:30奶/先食蛋白(${formatYNLabel(v2.dietMidMorningMilk)})`,
-          `• 運動與呼吸：坐姿勾腳(${formatAnkleLabel(v2.ankleExercise)})｜3–6慢吐氣(${formatYNLabel(v2.breathing36)})`,
-          `• 晨起體重：${wtText}｜血壓：${bpText}`,
-          `• 食量：${d.intakePct ? d.intakePct + '%' : '未填'}｜餐後感受：${d.comfort || '未填'}`,
-          `• 排便：${d.stoolCount || '未填'}｜${d.stoolType || '未填'}`,
+          `• 五品：酵素 ${d.enzymeMl === null ? '未選' : d.enzymeMl + 'mL'}｜益生菌(${prodSym(d.probioticStatus)})｜腸快適(${prodSym(d.gutStatus)})｜蝦青素(${prodSym(d.astaStatus)})｜Q10(${prodSym(d.q10Status)})`,
+          prodNotes ? `  五品感受：${prodNotes}` : '',
+          `• 運動：坐姿勾腳(${formatAnkleLabel(v2.ankleExercise)})${v2.ankleNote ? ` — ${v2.ankleNote}` : ''}`,
+          v2.bedtimeBreathing ? `• 睡前深呼吸：${v2.bedtimeBreathing}` : '',
+          gratList ? `• 三件小事感恩：${gratList}` : '',
+          v2.dailyShare ? `• 用藥與飲食小記：${v2.dailyShare}` : '',
+          `• 晨起體重：${wtText}${v2.weightNote ? `（${v2.weightNote}）` : ''}｜血壓：${bpText}${v2.bpNote ? `（${v2.bpNote}）` : ''}`,
+          `• 水分監察：下肢水腫(${formatEdemaLabel(v2.edema)}${v2.edemaNote ? `：${v2.edemaNote}` : ''})｜昨晚夜尿(${formatNocturiaLabel(v2.nocturia)}${v2.nocturiaNote ? `：${v2.nocturiaNote}` : ''})`,
+          `• 食量：${d.intakePct ? d.intakePct + '%' : '未填'}｜餐後感受：${d.comfort || '未填'}${v2.mealFeeling ? `（${v2.mealFeeling}）` : ''}`,
+          `• 排便：${d.stoolCount || '未填'}｜${d.stoolType || '未填'}${v2.stoolNote ? `（${v2.stoolNote}）` : ''}`,
           mealLines.length ? `• 今日膳食：\n${mealLines.join('\n')}` : '• 今日膳食：未填',
-          d.notes ? `• 備註：${d.notes}` : ''
+          d.notes ? `• 整體感受分享：${d.notes}` : ''
         ].filter(Boolean).join('\n');
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1400,6 +1501,8 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
             <span>食量：<strong>${r.intakePct ? r.intakePct + '%' : '--'}</strong>（${escapeText(r.comfort) || '未填'}）</span>
             <span>排便：<strong>${escapeText(r.stoolCount) || '--'}</strong>（${escapeText(r.stoolType) || '--'}）</span>
             <span>血壓：<strong>${r.sbp ? r.sbp + '/' + (r.dbp || '--') : '--'}</strong></span>
+            <span>下肢水腫：<strong>${r.v2?.edema ? formatEdemaLabel(r.v2.edema) : '--'}</strong></span>
+            <span>昨晚夜尿：<strong>${r.v2?.nocturia ? formatNocturiaLabel(r.v2.nocturia) : '--'}</strong></span>
           `;
 
           const prods = document.createElement('p');
@@ -1410,22 +1513,31 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           card.appendChild(meta);
           card.appendChild(prods);
 
-          if (r.v2 && (r.v2.dietWarmBreakfast || r.v2.ankleExercise || r.v2.breathing36)) {
+          if (r.v2 && (r.v2.ankleExercise || r.v2.dailyShare || r.v2.bedtimeBreathing || r.v2.gratitude1 || r.v2.dietWarmBreakfast || r.v2.breathing36)) {
             const habits = document.createElement('p');
-            habits.className = 'text-xs text-amber-950 bg-amber-50/80 rounded-lg px-2.5 py-1.5 border border-amber-200/70';
-            habits.textContent = `飲食與運動：熟食早(${formatYNLabel(r.v2.dietWarmBreakfast)})｜鈣奶隔(${formatYNLabel(r.v2.dietCalciumTiming)})｜減鹽避雷(${formatYNLabel(r.v2.dietLowSaltNoTrigger)})｜10:30奶(${formatYNLabel(r.v2.dietMidMorningMilk)})｜勾腳(${formatAnkleLabel(r.v2.ankleExercise)})｜3–6呼吸(${formatYNLabel(r.v2.breathing36)})`;
+            habits.className = 'text-xs text-amber-950 bg-amber-50/80 rounded-lg px-2.5 py-1.5 border border-amber-200/70 space-y-1';
+            const parts = [];
+            if (r.v2.ankleExercise) parts.push(`勾腳(${formatAnkleLabel(r.v2.ankleExercise)}${r.v2.ankleNote ? `：${r.v2.ankleNote}` : ''})`);
+            if (r.v2.bedtimeBreathing) parts.push(`睡前深呼吸：${r.v2.bedtimeBreathing}`);
+            const gItems = [r.v2.gratitude1, r.v2.gratitude2, r.v2.gratitude3].filter(Boolean);
+            if (gItems.length) parts.push(`三件小事感恩：${gItems.join('；')}`);
+            if (r.v2.dailyShare) parts.push(`用藥與飲食小記：${r.v2.dailyShare}`);
+            if (!r.v2.dailyShare && !r.v2.bedtimeBreathing && r.v2.dietWarmBreakfast) parts.push(`暖胃早(${formatYNLabel(r.v2.dietWarmBreakfast)})｜鈣奶隔(${formatYNLabel(r.v2.dietCalciumTiming)})｜3–6呼吸(${formatYNLabel(r.v2.breathing36)})`);
+            habits.textContent = parts.join('｜');
             card.appendChild(habits);
           }
 
           // 按餐次顯示相片與飲食文字
           MEALS.forEach(m => {
             const info = r.meals?.[m.key];
-            if (!info || (!info.note && !(info.photos && info.photos.length))) return;
+            const hasSnackTime = m.key === 'snack' && r.v2?.snackTime;
+            if (!info || (!info.note && !hasSnackTime && !(info.photos && info.photos.length))) return;
             const mBox = document.createElement('div');
             mBox.className = 'bg-slate-50 rounded-xl p-2.5 space-y-1.5 border border-slate-200/70';
             const title = document.createElement('p');
             title.className = 'text-xs font-semibold text-slate-700';
-            title.textContent = `${m.label}：${info.note || '（相片紀錄）'}`;
+            const tPrefix = hasSnackTime ? `[${r.v2.snackTime}] ` : '';
+            title.textContent = `${m.label}：${tPrefix}${info.note || '（相片紀錄）'}`;
             mBox.appendChild(title);
 
             if (info.photos && info.photos.length) {
@@ -1457,19 +1569,28 @@ import { bootCloud } from "/daily-preview/cloud.mjs";
           showToast('暫時沒有紀錄可以匯出');
           return;
         }
-        const headers = ['天數', '日期', '已領金星', '酵素(mL)', '三效益生菌', '腸快適', '蝦青素', 'Q10', '早餐全熟', '鈣奶隔離', '減鹽避雷', '10:30奶/先食蛋白', '坐姿勾腳運動', '3-6慢吐氣', '早餐', '午餐', '營養奶/加餐', '晚餐', '食量(%)', '餐後感受', '排便次數', '排便狀態', '晨起體重(kg)', '上壓', '下壓', '相片總數', '備註'];
+        const headers = ['天數', '日期', '已領金星', '酵素(mL)', '酵素備註', '三效益生菌', '益生菌備註', '腸快適', '腸快適備註', '蝦青素', '蝦青素備註', 'Q10', 'Q10備註', '坐姿勾腳', '勾腳感受', '睡前深呼吸', '感恩1', '感恩2', '感恩3', '用藥與飲食小記', '早餐', '午餐', '加餐時間', '加餐內容', '晚餐', '食量(%)', '餐後感受', '胃口與餐後備註', '排便次數', '排便狀態', '排便感受', '晨起體重(kg)', '體重備註', '下肢水腫', '水腫感受', '昨晚夜尿', '夜尿感受', '上壓', '下壓', '血壓感受', '相片總數', '整體分享備註'];
         const rows = keys.map(k => {
           const r = records[k];
           const v2 = r.v2 || {};
           const esc = (v) => `"${String(v ?? '').replace(/^[=+@-]/, "'").replace(/"/g, '""')}"`;
           return [
-            getDayNumber(k), k, isRecordCompleted(r) ? '是' : '草稿', r.enzymeMl ?? '', r.probioticDone ? '是' : (r.probioticStatus === 'skip' ? '未食' : '否'), r.gutDone ? '是' : (r.gutStatus === 'skip' ? '未食' : '否'),
-            r.astaDone ? '是' : (r.astaStatus === 'skip' ? '未食' : '否'), r.q10Done ? '是' : (r.q10Status === 'skip' ? '未食' : '否'),
-            formatYNLabel(v2.dietWarmBreakfast), formatYNLabel(v2.dietCalciumTiming), formatYNLabel(v2.dietLowSaltNoTrigger), formatYNLabel(v2.dietMidMorningMilk),
-            formatAnkleLabel(v2.ankleExercise), formatYNLabel(v2.breathing36),
-            r.meals?.breakfast?.note || '', r.meals?.lunch?.note || '', r.meals?.snack?.note || '', r.meals?.dinner?.note || '',
-            r.intakePct || '', r.comfort || '', r.stoolCount || '', r.stoolType || '',
-            v2.weightSkipped ? '未量' : (r.weight || ''), v2.bpSkipped ? '未量' : (r.sbp || ''), v2.bpSkipped ? '未量' : (r.dbp || ''), getTotalPhotosForRecord(r), r.notes || ''
+            getDayNumber(k), k, isRecordCompleted(r) ? '是' : '草稿',
+            r.enzymeMl ?? '', v2.noteEnzyme || '',
+            r.probioticDone ? '是' : (r.probioticStatus === 'skip' ? '未食' : '否'), v2.noteProbiotic || '',
+            r.gutDone ? '是' : (r.gutStatus === 'skip' ? '未食' : '否'), v2.noteGut || '',
+            r.astaDone ? '是' : (r.astaStatus === 'skip' ? '未食' : '否'), v2.noteAsta || '',
+            r.q10Done ? '是' : (r.q10Status === 'skip' ? '未食' : '否'), v2.noteQ10 || '',
+            formatAnkleLabel(v2.ankleExercise), v2.ankleNote || '',
+            v2.bedtimeBreathing || '', v2.gratitude1 || '', v2.gratitude2 || '', v2.gratitude3 || '', v2.dailyShare || '',
+            r.meals?.breakfast?.note || '', r.meals?.lunch?.note || '', v2.snackTime || '', r.meals?.snack?.note || '', r.meals?.dinner?.note || '',
+            r.intakePct || '', r.comfort || '', v2.mealFeeling || '',
+            r.stoolCount || '', r.stoolType || '', v2.stoolNote || '',
+            v2.weightSkipped ? '未量' : (r.weight || ''), v2.weightNote || '',
+            v2.edema ? formatEdemaLabel(v2.edema) : '', v2.edemaNote || '',
+            v2.nocturia ? formatNocturiaLabel(v2.nocturia) : '', v2.nocturiaNote || '',
+            v2.bpSkipped ? '未量' : (r.sbp || ''), v2.bpSkipped ? '未量' : (r.dbp || ''), v2.bpNote || '',
+            getTotalPhotosForRecord(r), r.notes || ''
           ].map(esc).join(',');
         });
         const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
